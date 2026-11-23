@@ -37,6 +37,7 @@ TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
 test_account_request = AccountRequest(
+    cap_expire=True,
     comment="A comment",
     country="DK",
     created=datetime(2020, 1, 1, 12, 0, 0),
@@ -64,6 +65,7 @@ class TestToDict(MigTestCase):
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),
