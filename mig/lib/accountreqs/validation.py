@@ -28,9 +28,7 @@
 from mig.shared.safeinput import (
     InputException,
     valid_account_request_id,
-    valid_distinguished_name,
     valid_plain_text,
-    valid_user_unique_id,
 )
 
 
