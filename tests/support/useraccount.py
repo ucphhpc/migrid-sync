@@ -28,16 +28,18 @@
 from datetime import datetime
 
 from mig.lib.accountreqs import AccountRequest
-from mig.lib.users.user import User
+from mig.lib.users.user import User, UserAccountStatus
 from mig.shared.pwcrypto import make_hash, scramble_password
 
 TEST_SALT = "12345678"
 TEST_PASSWORD = "password"
 TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-TEST_USER_EMAIL = "external@example.com"
 TEST_ACCOUNT_REQUEST_EMAIL = "external@example.com"
+TEST_USER_FULL_NAME = "User Full Name"
+TEST_USER_EMAIL = "user@example.com"
 TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
+TEST_PEER_CONTACT_FULL_NAME = "Peer Contact Full Name"
 
 
 def test_account_request(
@@ -45,6 +47,7 @@ def test_account_request(
     email: str = TEST_ACCOUNT_REQUEST_EMAIL,
     full_name: str = "Full Name",
     peers_email: str = TEST_PEER_CONTACT_EMAIL,
+    peers_full_name: str = TEST_PEER_CONTACT_FULL_NAME,
 ) -> AccountRequest:
     """Returns a test account request record, with default values."""
     return AccountRequest(
@@ -62,29 +65,34 @@ def test_account_request(
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
         peers_email=peers_email,
-        peers_full_name="Peer Contact Full Name",
+        peers_full_name=peers_full_name,
         state="NA",
         auth=["migoid"],
     )
 
 
-def test_user(*, email: str = TEST_USER_EMAIL) -> User:
+def test_user(
+    *,
+    email: str = TEST_USER_EMAIL,
+    full_name: str = TEST_USER_FULL_NAME,
+) -> User:
     """Returns a test user record, with default values."""
     return User(
+        unique_id="some-unique-id",
+        main_id=None,
+        short_id=None,
         country="DK",
         email=email,
         created=datetime(2020, 1, 1, 12, 0, 0),
         expire=datetime(2021, 1, 1, 12, 0, 0),
-        full_name="Full Name",
+        full_name=full_name,
         locality="Copenhagen",
         openid_names=[],
         organization="Organization",
         organizational_unit="Unit",
-        path="",
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
+        status=UserAccountStatus.ACTIVE,
+        peer_dns=[],
         state="NA",
-        roles=[],
     )

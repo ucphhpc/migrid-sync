@@ -40,13 +40,8 @@ from mig.lib.accountreqs.validation import (
     validate_query,
 )
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
-from mig.lib.csrf.templates import (
-    convert_csrf_tokens_request_data,
-    data_handler_csrf_tokens,
-)
 from mig.lib.reqinfo import RequestInfo, unlistify_dict
 from mig.lib.users.repository import UserRepository
-from mig.lib.users.user import User
 
 ACCOUNT_REQUEST_TEMPLATE_FIELDS = [
     "comment",

@@ -27,14 +27,14 @@
 
 """User related details within the test support library."""
 
-import datetime
-import errno
 import os
 import pickle
 import tempfile
 from collections import namedtuple
 
 from mig.shared.base import client_id_dir, distinguished_name_to_user
+from mig.shared.defaults import unique_id_charset, unique_id_length
+from mig.shared.pwcrypto import generate_random_ascii
 from tests.support.fixturesupp import _PreparedFixture, apply_named_hints
 
 TEST_USER_DN = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=test@example.com"
@@ -216,6 +216,9 @@ class UserAssertMixin:
 
         for distinguished_name in distinguished_names:
             user_dict = distinguished_name_to_user(distinguished_name)
+            user_dict["unique_id"] = generate_random_ascii(
+                unique_id_length, unique_id_charset
+            )
             users_by_dn[distinguished_name] = user_dict
 
         # write out all the users we have assembled by populating an empty
