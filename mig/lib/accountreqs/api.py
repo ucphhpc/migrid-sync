@@ -40,7 +40,8 @@ from mig.lib.accountreqs.validation import (
 )
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo, unlistify
-from mig.lib.users.repository import UserRepository
+from mig.lib.users.create_user import create_user_from_account_request
+from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
 def get_summary(
@@ -173,6 +174,39 @@ def post_reject(
         error="one or more errors occurred rejecting account requests",
         errors=errors,
         successes=successes,
+    )
+
+
+def post_create_user(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """
+    Request handler: POST /accountreqs/create_user
+    """
+    if not check_account_requests_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    # TODO: dependency injection
+    accreq_repo = AccountRequestRepository(configuration)
+    user_repo = UserRepository(configuration)
+
+    accreq_ids = request_info.arg_value("accreq_ids", list)
+
+    errors: dict[str, str] = {}
+    successes: list[str] = []
+    for accreq_id in accreq_ids:
+        accreq = accreq_repo.read(accreq_id)
+        if accreq is None:
+            errors[accreq_id] = "account request not found"
+            continue
+
+        _ = create_user_from_account_request(configuration, user_repo, accreq)
+        successes.append(accreq_id)
+
+    return create_handler_response(
+        400 if errors else 200, errors=errors, successes=successes
     )
 
 

@@ -68,6 +68,7 @@ class AccountRequest:
     reset_token: str | None = None
     invalid: list[str] = field(default_factory=list)
     gdp: str | None = None
+    cap_expire: bool = True
 
     @property
     def distinguished_name(self) -> str:
@@ -119,6 +120,7 @@ class AccountRequest:
         """
 
         result = {
+            "cap_expire": self.cap_expire,
             "comment": self.comment,
             "country": self.country,
             "distinguished_name": self.distinguished_name,

@@ -45,6 +45,7 @@ class TestToDict(MigTestCase):
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",

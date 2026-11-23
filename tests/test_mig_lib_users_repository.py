@@ -30,7 +30,7 @@ import os
 from datetime import datetime
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
-from mig.lib.users.user import User
+from mig.lib.users.user import User, UserAccountStatus
 from mig.shared.defaults import user_db_filename
 from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump
@@ -127,7 +127,7 @@ class TestUserSearchFilter(UserRepositoryTestCase):
 
     def test_includes_user_with_email(self) -> None:
         user = test_user()
-        search_filter = UserSearchFilter(email="external@example.com")
+        search_filter = UserSearchFilter(email=user.email)
 
         actual = search_filter.include(user)
 
