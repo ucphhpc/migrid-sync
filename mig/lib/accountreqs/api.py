@@ -157,7 +157,13 @@ def post_forward(
         successes.append(accreq_id)
 
     return create_handler_response(
-        400 if errors else 200, errors=errors, successes=successes
+        400 if errors else 200,
+        error=(
+            "one or more errors occurred forwarding account requests, see "
+            "'data' -> 'errors'"
+        ),
+        errors=errors,
+        successes=successes,
     )
 
 
