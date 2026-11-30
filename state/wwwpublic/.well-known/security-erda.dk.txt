@@ -20,19 +20,19 @@ Expires: 2031-12-31T22:59:00.000Z
 # gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://erda.ku.dk/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
+# We understand security reports and inquiries in English and Danish
 Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://erda.ku.dk/.well-known/security-disclosure-policy.txt
 -----BEGIN PGP SIGNATURE-----
 
-iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNOrAACgkQ0xvQmwka
-t/9q2Af8CkjW7644jwINokRIftAO/fgI1mKbOlB8I2UoZ5RrKVvz2dO9LX2aHtP0
-TJeMZQ3XtTEsK5fIRo9HBLPXLvYA+fxmaCcuOZO/QYKxWBi1XbeXegv77K6QFM1L
-1dsukS1VPTnRBRssdS+p646gOe5Imetaa0jE67BJezoN0kddsU5EoKCbvJlUmRBV
-tpe/I8vmhP50eCut4xWT3g8iSAgzdDUiztYuRgF50/zTa04+ghbsdd535R8U4fH3
-rXXgbF+tjY0UBicT+1CDipysgYjXIyUjuazuMgNB5Ul3KlvskoWzwXbFb/EMPlFe
-n/uMKEvVeuFFNpThH+CpOC/CC/5/mQ==
-=dYBb
+iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNb6sACgkQ0xvQmwka
+t//FWwf9FdEkLDICCoQr+SVUKrunWgeCOKYPMIPHNtOmXBs8Osn/wj86gR5eBQic
+cH8jsV1drkvbRMwJBLD3MXTtg9WhQAdDvYv/b0ETq+Y9dVN9ZJ7s81vknYpbvU13
+oKvy39gMwoB+WtCHJOxAouxYS9f4P88q6XnL1Z+c8q6w55D3nfLkFqBBzX70maQb
+2KPJgyABUfrU1vdoM4I6sN5Hsn502vl5afN3rSwZyGeWIchowrZUt9ClXjcyFRaR
+rx+eQPYly5ZZ/l28wn2N6zCVSQz4CcC92ArKl1Ib2R0krYO2wZCSdpkGJps1Qr24
+ZZ65Nsg9uR14wqGNOJm9U7Hq/HBXNg==
+=q+8u
 -----END PGP SIGNATURE-----

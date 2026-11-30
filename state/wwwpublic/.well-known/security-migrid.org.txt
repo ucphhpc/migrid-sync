@@ -20,19 +20,19 @@ Expires: 2031-12-31T22:59:00.000Z
 # gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://www.migrid.org/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
+# We understand security reports and inquiries in English and Danish
 Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://www.migrid.org/.well-known/security-disclosure-policy.txt
 -----BEGIN PGP SIGNATURE-----
 
-iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNOrUACgkQ0xvQmwka
-t/9vMwf/d0t15paHMn7h9pQJn2L3hRdiQJ7rGz1hGKvuj3s46seRrxneBJ0z8ay1
-6BttIbIV28y45HyWt3cEK2ssYAM7z5njOkKvaY97cWC5fMy2Zx5DKE6Iu2omr7ZT
-wFNFTafk/S3h2h1rjGC6jsOwbtvzzhszBzYos4ZGLGKSZLZ23W9OvAIiBBmHyECB
-3yYeAbojK6pyv4gofYR8LEb5hJPIibV0oInSEFJnYWHNAbWdsVXPeuY9uw6kpd79
-uAQNkzYacQ2FnK5iTFBRnm7V/EOxYNwEM3BmfWhq4ruxm5+eKMTfPq1IRmd+rqqm
-thYFnqB8ckr9qbvhGjmghQaiv2zSwg==
-=QF+g
+iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNb6cACgkQ0xvQmwka
+t/90IQf9F/QjRJwEHIBt6en563kW3TNCbtypyufWYV28/pcbe2Pii8VAUT/33QrN
+Wr5BmfnOEbDjc68PjdrFdRiWYNlyFMGvKd3CUkLuME9WpiYawwxnW+ce/QP3Thic
+ZLNdlyw8Rp1MQ9xzupKQadekWPfTawwOXhCtdAo0pijJ3GqjulLZKAM3s1rdn2om
+MryRsjjE4JETKUVoNu8F5qet0ZxBlEV+Lr4Q+XvU//F4jHew8hiLl1ceCeHHB3Ft
+R1T/HO5lC4gGIWGwVvRFKLpPMkv5Od/w30dr3KpEyF4ZRtBZ73mWuyMQkSzGNJOg
+a/GVKeE7QA1vwSIUKcV4ynRWbmqajw==
+=Ru1B
 -----END PGP SIGNATURE-----

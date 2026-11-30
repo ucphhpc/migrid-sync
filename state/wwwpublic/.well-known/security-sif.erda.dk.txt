@@ -20,19 +20,19 @@ Expires: 2031-12-31T22:59:00.000Z
 # gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://sif.ku.dk/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
+# We understand security reports and inquiries in English and Danish
 Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://sif.ku.dk/.well-known/security-disclosure-policy.txt
 -----BEGIN PGP SIGNATURE-----
 
-iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNOqoACgkQ0xvQmwka
-t/9VaggAqqjJtEAB6qztZjOMJTI9d6Vlz1Y+sWJDoRAqKLNrS941Dr6uhB8K3qxM
-IGUJQ3EJsd8uj9p+98mCHwr+kicrZfU/Feg8QYSNIKJYaxrcP0yjNTh3++tFh13m
-73Z7OlAgWZsJiQl/tfH/Uheml7+oMHKB6XPSxLeLzJm+AG2a2iQM5IbWF5w3iS0H
-GXD20M9BpZfTxK7IwGt52joFhOtlkko4dY8S/MvENanW7P725sPd2ryAeErbnCNA
-mFJAo+Xqy4d4LRH/Ro8xr6/NwsydEzPsFoaI/gcaj4BvYx/XBfzOtnJ62CCzvILZ
-84FjWyHavqzNf4y+oZYKOiqA8xphFQ==
-=A9me
+iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNb68ACgkQ0xvQmwka
+t/+6vAf/YlSruhKPARBzLsDj3V901h0/5y6x3HUuEB344UeV/GuO6QD702uojnXE
+u9cIxMNrhxojRAg/tCLs97Cmdu/P0NLFNJAS/NzVY88dhCeC92gGZxnq9RUD28+7
+a3h1T16jpH+czs6sPbBCS82qIi+AacWCmbu+w349xSMnDNUB1P1lGYZWwB4L2TMQ
+pnZfawqWH2AxuQT9aV2dFERDXq87dDxwuZDGK5Oe3gHlcirnbU08kgu82icGZQLH
+Ic7fDS3ACRgIgAqPfNr+puUjrMZh2FuOL0JWV4Rxz/Ug99OSLm5SPDxCc9DGghSo
+KHBCbNoa3gh+kAUTe9hKaHwSSW8HFg==
+=CvmZ
 -----END PGP SIGNATURE-----

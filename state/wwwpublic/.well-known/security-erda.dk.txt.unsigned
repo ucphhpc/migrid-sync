@@ -17,7 +17,7 @@ Expires: 2031-12-31T22:59:00.000Z
 # gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://erda.ku.dk/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
+# We understand security reports and inquiries in English and Danish
 Preferred-Languages: en, da
 
 # Our responsible disclosure policy
