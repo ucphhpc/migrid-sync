@@ -95,7 +95,10 @@ jobs:
     name: Annotate with ruff analysis results
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out source repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # This is necessary to get the commits
       - name: Install Python
         uses: actions/setup-python@v5
         with:
