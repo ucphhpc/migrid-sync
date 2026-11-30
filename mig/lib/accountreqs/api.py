@@ -37,12 +37,12 @@ from mig.lib.peers.storage import (
     list_peers_accepted,
     list_peers_requested,
 )
-from mig.lib.reqinfo import _RequestInfo
+from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
 def get_summary(
-    configuration: object, request_info: _RequestInfo
+    configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
     Request handler: GET /accountreqs/summary
@@ -104,7 +104,7 @@ def get_summary(
 
 
 def post_forward(
-    configuration: object, request_info: _RequestInfo
+    configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
     Request handler: POST /accountreqs/forward
@@ -160,7 +160,7 @@ def post_forward(
         400 if errors else 200,
         error=(
             "one or more errors occurred forwarding account requests, see "
-            "'data' -> 'errors'"
+            "data->errors"
         ),
         errors=errors,
         successes=successes,
