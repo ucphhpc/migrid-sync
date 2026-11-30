@@ -91,3 +91,25 @@ jobs:
           use-mypy: true
           # NOTE: don't err on common missing type definitions
           extra-mypy-options: "--disable-error-code=var-annotated --disable-error-code=assignment --disable-error-code=attr-defined"
+  ruff:
+    name: Annotate with ruff analysis results
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Determine changed Python files
+        uses: ./.github/actions/changed-py-files
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff
+      # Update output format to enable automatic inline annotations.
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Run Ruff
+        run: ruff check --output-format=github ${{ env.CHANGED_PY_FILES }}
+
+    
