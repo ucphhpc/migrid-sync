@@ -162,7 +162,10 @@ def post_forward(
 
     return create_handler_response(
         status=400 if errors else 200,
-        error="one or more errors occurred forwarding account requests",
+        error=(
+            "one or more errors occurred forwarding account requests, see "
+            "data->errors"
+        ),
         errors=errors,
         successes=successes,
     )
