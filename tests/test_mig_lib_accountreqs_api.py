@@ -289,34 +289,39 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
 
-        json_response =  self.assert_account_request_wsgi_post(
+        actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
         )
 
-        status = json_response["status"]
-        json_response =  json_response["data"]
-        expected = {"errors": {}, "successes": [accreq_id]}
-        self.assertEqual(status, 200)
-        self.assertEqual(json_response, expected)
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        self.assertEqual(actual, expected)
 
     def test_removes_account_request(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
 
-        json_response = self.assert_account_request_wsgi_post(
+        actual_response = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
         )
-        actual = accreq_repo.read_all()
+        actual_read = accreq_repo.read_all()
 
-        expected = []
-        status = json_response["status"]
-        self.assertEqual(status, 200)
-        self.assertEqual(actual, expected)
+        expected_response = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        expected_read = []
+        self.assertEqual(actual_response, expected_response)
+        self.assertEqual(actual_read, expected_read)
 
     def test_removes_pending_peer_from_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
@@ -328,19 +333,23 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             [(accreq_reject.distinguished_name, accreq_reject.to_dict())],
         )
 
-        json_response = self.assert_account_request_wsgi_post(
+        actual_response = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
         )
-        actual = list_peers_requested(
+        actual_requested = list_peers_requested(
             self.configuration, TEST_PEER_CONTACT_CLIENT_ID
         )
 
-        expected = []
-        status = json_response["status"]
-        self.assertEqual(status, 200)
-        self.assertEqual(actual, expected)
+        expected_response = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        expected_requested = []
+        self.assertEqual(actual_response, expected_response)
+        self.assertEqual(actual_requested, expected_requested)
 
     def test_removes_accepted_peer_from_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
@@ -352,46 +361,53 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             {accreq_reject.distinguished_name: accreq_reject.to_dict()},
         )
 
-        json_response = self.assert_account_request_wsgi_post(
+        actual_response = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
         )
-        actual = list_peers_accepted(
+        actual_accepted = list_peers_accepted(
             self.configuration, TEST_PEER_CONTACT_CLIENT_ID
         )
 
-        expected = {}
-        status = json_response["status"]
-        self.assertEqual(status, 200)
-        self.assertEqual(actual, expected)
+        expected_accepted = {}
+        expected_response = {
+            "status": 200,
+            "error": None,
+            "data": {
+                "errors": {},
+                "successes": [accreq_id],
+            },
+        }
+        self.assertEqual(actual_response, expected_response)
+        self.assertEqual(actual_accepted, expected_accepted)
 
     def test_invalid_account_requests_id_gets_rejected(self) -> None:
-        json_response = self.assert_account_request_wsgi_post(
+        actual = self.assert_account_request_wsgi_post(
             "reject",
             TEST_ADMIN_CLIENT_ID,
             account_request_ids=["invalid/account/request"],
         )
 
-        status = json_response["status"]
-        error = json_response["error"]
-        self.assertEqual(status, 400)
-        self.assertEqual(error, "invalid account request id(s) given")
+        expected = {
+            "status": 400,
+            "error": "invalid account request id(s) given",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
 
     def test_no_account_requests_returns_error(self) -> None:
-        json_response = self.assert_account_request_wsgi_post(
+        actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[],
         )
-        self.assertEqual(
-            json_response,
-            {
-                "status": 400,
-                "error": "no account request ids given",
-                "data": {},
-            },
-        )
+        expected = {
+            "status": 400,
+            "error": "no account request ids given",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
 
 
 class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
