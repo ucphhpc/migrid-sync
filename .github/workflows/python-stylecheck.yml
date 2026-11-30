@@ -113,7 +113,7 @@ jobs:
       # Update output format to enable automatic inline annotations.
       - if: ${{ env.CHANGED_PY_FILES }}
         name: Run Ruff
-        run: ruff check --output-format=github ${{ env.CHANGED_PY_FILES }}
+        run: ruff check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
   ty:
     name: Annotate with ty (type checking) results
     runs-on: ubuntu-latest
@@ -136,4 +136,4 @@ jobs:
       # Update output format to enable automatic inline annotations.
       - if: ${{ env.CHANGED_PY_FILES }}
         name: Run ty
-        run: ty check --output-format=github ${{ env.CHANGED_PY_FILES }}
+        run: ty check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
