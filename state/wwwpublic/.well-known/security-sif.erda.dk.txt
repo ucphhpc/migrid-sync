@@ -1,4 +1,11 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
 # Public security reporting info in line with https://securitytxt.org/
+
+# Canonical URL(s) of this file
+Canonical: https://sif.ku.dk/.well-known/security.txt
+Canonical: https://sif-www.erda.dk/.well-known/security.txt
 
 # Our security reporting and inquiry email address
 Contact: mailto:security@sif.erda.dk
@@ -9,13 +16,23 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
+# NOTE: the unsigned version of this file is signed with either key using:
+# gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://sif.ku.dk/.well-known/security-pub-keys.txt
 
 # We understand security reports and inquiries in English and Danish 
-Preferred-Languages: en,dk
+Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://sif.ku.dk/.well-known/security-disclosure-policy.txt
+-----BEGIN PGP SIGNATURE-----
 
-# Signature of this file generated with one of the above keys
-Signature: https://sif.ku.dk/.well-known/security.txt.asc
+iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNOqoACgkQ0xvQmwka
+t/9VaggAqqjJtEAB6qztZjOMJTI9d6Vlz1Y+sWJDoRAqKLNrS941Dr6uhB8K3qxM
+IGUJQ3EJsd8uj9p+98mCHwr+kicrZfU/Feg8QYSNIKJYaxrcP0yjNTh3++tFh13m
+73Z7OlAgWZsJiQl/tfH/Uheml7+oMHKB6XPSxLeLzJm+AG2a2iQM5IbWF5w3iS0H
+GXD20M9BpZfTxK7IwGt52joFhOtlkko4dY8S/MvENanW7P725sPd2ryAeErbnCNA
+mFJAo+Xqy4d4LRH/Ro8xr6/NwsydEzPsFoaI/gcaj4BvYx/XBfzOtnJ62CCzvILZ
+84FjWyHavqzNf4y+oZYKOiqA8xphFQ==
+=A9me
+-----END PGP SIGNATURE-----

@@ -1,4 +1,11 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
 # Public security reporting info in line with https://securitytxt.org/
+
+# Canonical URL(s) of this file
+Canonical: https://www.migrid.org/.well-known/security.txt
+Canonical: https://dk-www.migrid.org/.well-known/security.txt
 
 # Our security reporting and inquiry email address
 Contact: mailto:security@migrid.org
@@ -9,13 +16,23 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
+# NOTE: the unsigned version of this file is signed with either key using:
+# gpg --clearsign --output security-X.txt security-X.txt.unsigned
 Encryption: https://www.migrid.org/.well-known/security-pub-keys.txt
 
 # We understand security reports and inquiries in English and Danish 
-Preferred-Languages: en,dk
+Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://www.migrid.org/.well-known/security-disclosure-policy.txt
+-----BEGIN PGP SIGNATURE-----
 
-# Signature of this file generated with one of the above keys
-Signature: https://www.migrid.org/.well-known/security.txt.asc
+iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNOrUACgkQ0xvQmwka
+t/9vMwf/d0t15paHMn7h9pQJn2L3hRdiQJ7rGz1hGKvuj3s46seRrxneBJ0z8ay1
+6BttIbIV28y45HyWt3cEK2ssYAM7z5njOkKvaY97cWC5fMy2Zx5DKE6Iu2omr7ZT
+wFNFTafk/S3h2h1rjGC6jsOwbtvzzhszBzYos4ZGLGKSZLZ23W9OvAIiBBmHyECB
+3yYeAbojK6pyv4gofYR8LEb5hJPIibV0oInSEFJnYWHNAbWdsVXPeuY9uw6kpd79
+uAQNkzYacQ2FnK5iTFBRnm7V/EOxYNwEM3BmfWhq4ruxm5+eKMTfPq1IRmd+rqqm
+thYFnqB8ckr9qbvhGjmghQaiv2zSwg==
+=QF+g
+-----END PGP SIGNATURE-----
