@@ -16,8 +16,8 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
-# NOTE: the unsigned version of this file is signed with either key using:
-# gpg --clearsign --output security-X.txt security-X.txt.unsigned
+# NOTE: the unsigned version of this file gets signed with either key using:
+# gpg --clearsign --local-user KEYID --output security-X.txt security-X.txt.unsigned
 Encryption: https://erda.ku.dk/.well-known/security-pub-keys.txt
 
 # We understand security reports and inquiries in English and Danish
@@ -27,12 +27,17 @@ Preferred-Languages: en, da
 Policy: https://erda.ku.dk/.well-known/security-disclosure-policy.txt
 -----BEGIN PGP SIGNATURE-----
 
-iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNb6sACgkQ0xvQmwka
-t//FWwf9FdEkLDICCoQr+SVUKrunWgeCOKYPMIPHNtOmXBs8Osn/wj86gR5eBQic
-cH8jsV1drkvbRMwJBLD3MXTtg9WhQAdDvYv/b0ETq+Y9dVN9ZJ7s81vknYpbvU13
-oKvy39gMwoB+WtCHJOxAouxYS9f4P88q6XnL1Z+c8q6w55D3nfLkFqBBzX70maQb
-2KPJgyABUfrU1vdoM4I6sN5Hsn502vl5afN3rSwZyGeWIchowrZUt9ClXjcyFRaR
-rx+eQPYly5ZZ/l28wn2N6zCVSQz4CcC92ArKl1Ib2R0krYO2wZCSdpkGJps1Qr24
-ZZ65Nsg9uR14wqGNOJm9U7Hq/HBXNg==
-=q+8u
+iQIzBAEBCgAdFiEE+Df4UxZ9k6UlwvauG4BXky+yA74FAmsNdR4ACgkQG4BXky+y
+A77TvBAAnTB2yzf6Hux04Saq1u+FrbLXD6lfHJ2TJ3Et+f2IZ9G9A+q7EKC3HJW4
+s+yt+U1TudrUfK9bT/AZfJ5Vcu7Ip+Vo/kYqf1iB2uv1Zyj99B6TTLqVgZykGRBN
+TmmTeHj2Cc8o6qg8XklC5SRDDAJewrLfipIyBjtY7BYm0Np189/dE/x5dotwL1Av
+nf4YE7isLFMA0rLJvhfmrMWOqGX/gHxYDp9XWcHqQSysMtXwe9emHuBmBsnpqW/t
+lJYo9r6UjE0byJQQxZy0Is/XNesKX14u8XPsgLo0bSvAL1FpAcTiklXUKd/rRFut
+/QZKifFNe7lTB/kJ+g7lq1dE0ZK7/KQJ1ftLGQCB8zfxwXubE8Eoc3e/Jd3QO0Qc
+6OG8srBRgl/Le3+oMMmZJpJPpLu0pd15wPrmjRiHC97yDjJ8F3DMCyldtWkYh31q
+9e7XvW59TR60dB5mNTgIYtqJIP+yn//nLl9ILYgTeWK9RMujqOmP5EaUixerk8Bu
+iqJiVyNEOg2Ti4Opvk6ZXBQ18cIqJifUjxDgQgNRq6tgPquxDa67U+MUnnWT4g2A
+e3+fc6lZSOkAjrgNNWUKA5WDdf5Oc7b6UO6Jlpb4jo1GBq9JBXo/p/zT7Vy08Nk5
+uzAgmeozsm5+B4qmURo0D1eavFACGzFsruN9r/0CQfcjm0sR3O8=
+=n+ev
 -----END PGP SIGNATURE-----

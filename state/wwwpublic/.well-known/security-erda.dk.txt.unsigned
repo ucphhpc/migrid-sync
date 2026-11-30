@@ -13,8 +13,8 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
-# NOTE: the unsigned version of this file is signed with either key using:
-# gpg --clearsign --output security-X.txt security-X.txt.unsigned
+# NOTE: the unsigned version of this file gets signed with either key using:
+# gpg --clearsign --local-user KEYID --output security-X.txt security-X.txt.unsigned
 Encryption: https://erda.ku.dk/.well-known/security-pub-keys.txt
 
 # We understand security reports and inquiries in English and Danish

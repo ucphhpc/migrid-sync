@@ -16,8 +16,8 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
-# NOTE: the unsigned version of this file is signed with either key using:
-# gpg --clearsign --output security-X.txt security-X.txt.unsigned
+# NOTE: the unsigned version of this file gets signed with either key using:
+# gpg --clearsign --local-user KEYID --output security-X.txt security-X.txt.unsigned
 Encryption: https://sif.ku.dk/.well-known/security-pub-keys.txt
 
 # We understand security reports and inquiries in English and Danish
@@ -27,12 +27,17 @@ Preferred-Languages: en, da
 Policy: https://sif.ku.dk/.well-known/security-disclosure-policy.txt
 -----BEGIN PGP SIGNATURE-----
 
-iQEzBAEBCgAdFiEELrTBmWP2d30qRMjl0xvQmwkat/8FAmsNb68ACgkQ0xvQmwka
-t/+6vAf/YlSruhKPARBzLsDj3V901h0/5y6x3HUuEB344UeV/GuO6QD702uojnXE
-u9cIxMNrhxojRAg/tCLs97Cmdu/P0NLFNJAS/NzVY88dhCeC92gGZxnq9RUD28+7
-a3h1T16jpH+czs6sPbBCS82qIi+AacWCmbu+w349xSMnDNUB1P1lGYZWwB4L2TMQ
-pnZfawqWH2AxuQT9aV2dFERDXq87dDxwuZDGK5Oe3gHlcirnbU08kgu82icGZQLH
-Ic7fDS3ACRgIgAqPfNr+puUjrMZh2FuOL0JWV4Rxz/Ug99OSLm5SPDxCc9DGghSo
-KHBCbNoa3gh+kAUTe9hKaHwSSW8HFg==
-=CvmZ
+iQIzBAEBCgAdFiEE+Df4UxZ9k6UlwvauG4BXky+yA74FAmsNdRMACgkQG4BXky+y
+A7689g//WYsVenfEk4Q4elsglobG2ENo8tLbymGJQviepX7A+S83vnzSgCJT0sd8
+b0lMPhTmrCILQK2DQr/wh8FzLEyOSJJPVgklyZB+AZMzuHzbx03Js88FrWgDJ4Kj
+2m9rUMFMrTmZKMABt6HMkovmgQjm0UFusC2HCCw1w48lCf7CNmkMRRwgeeneAi77
+tUQZCOVRvyXB5Q345oyFOSXgENGZ5CxkBEMDSTjFaYCGZGzOhUq4lN7Cms7UGD12
+WM8lyCGd+ajAKHQ0tAQX1RRMBKCMLY6Gafpa8zfu107jnn+qesKaSqMdbny3+33h
+hN00bXGh3KjouREfC5/9FXxmw+y8381V4mqqZ9nG4LVhhE+m5ulXtU2LbfwyzVXn
+ZQHUSIRFtupLEPTraHZMxkZNqQJmRRyhhczQJkfrub7UE4+DG/+eHZo0Q7oD+oHm
+JERH7R1BaPG+/UrO5Rkv3iIubW1b3Mn1RIohxo5tp0Jc7yKczZUmrylGe1PgsqPk
+yWPOUJESr4IwR/hb5U+rWiBYZLViy+19CyNe29ZDdx/RI3Cxl1f6EO5zS3gqDkKQ
+sR9sIJjltJwBMgtswUSgCjVkE7NYgUxbOg0QqqTkLCVVuEUy5VOPtDDgiemqukGN
+XvJnNlxg6E0qq5poNQR04fkc/EU4Kij3gqNnjQhbEhf7knflaKs=
+=3brJ
 -----END PGP SIGNATURE-----
