@@ -29,7 +29,4 @@
 from .account_request import AccountRequest
 from .repository import AccountRequestRepository
 
-# TODO: rename this package to `account_requests`, once datainterface module
-# handling of package names has been fixed.
-
 __all__ = ["AccountRequest", "AccountRequestRepository"]

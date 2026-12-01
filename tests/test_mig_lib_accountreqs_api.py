@@ -234,14 +234,12 @@ class TestPostForward(AccountRequestAPITestCase):
             account_request_ids=[],
         )
 
-        self.assertEqual(
-            actual,
-            {
-                "status": 400,
-                "error": "no account request ids given",
-                "data": {},
-            },
-        )
+        expected = {
+            "status": 400,
+            "error": "no account request ids given",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
 
 
 class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):

@@ -111,7 +111,7 @@ class User:
         }
 
         if self.gdp:
-            result["GDP"] = self.gdp
+            result[gdp_distinguished_field] = self.gdp
 
         return result
 
@@ -146,6 +146,7 @@ class User:
                 peers_email=data.get("peers_email", ""),
                 peers_full_name=data.get("peers_full_name", ""),
                 state=data.get("state", ""),
+                gdp=data.get(gdp_distinguished_field),
             )
         except Exception as err:
             log.warning(

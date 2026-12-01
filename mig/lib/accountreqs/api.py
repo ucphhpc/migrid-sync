@@ -41,12 +41,12 @@ from mig.lib.peers.storage import (
     remove_accepted_peers_from_client,
     remove_pending_peers_from_client,
 )
-from mig.lib.reqinfo import _RequestInfo
+from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
 def get_summary(
-    configuration: object, request_info: _RequestInfo
+    configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
     Request handler: GET /accountreqs/summary
@@ -108,7 +108,7 @@ def get_summary(
 
 
 def post_forward(
-    configuration: object, request_info: _RequestInfo
+    configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
     Request handler: POST /accountreqs/forward
@@ -172,7 +172,7 @@ def post_forward(
 
 
 def post_reject(
-    configuration: object, request_info: _RequestInfo
+    configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
     Request handler: POST /accountreqs/forward
