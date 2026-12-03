@@ -490,7 +490,7 @@ OPTIONS may be one or more of:
 
 @dataclass
 class Options:
-    """Options to configure the behaviour addheader script."""
+    """Options to configure the behaviour of the addheader script."""
 
     target: str
     mig_code_base: str
