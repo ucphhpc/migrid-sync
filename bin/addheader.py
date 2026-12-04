@@ -37,7 +37,6 @@ import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from getopt import getopt
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +103,7 @@ BLOCK_WRAP_FORMAT = """
 */
 """
 
-COMPLETE_MESSAGE = """Added license headers to code in %r
+COMPLETE_MESSAGE = """Added license headers to code in {target!r}
 
 Don't forget to include COPYING file in root of source, e.g. run:
 wget -O COPYING http://www.gnu.org/licenses/gpl2.txt
@@ -211,7 +210,7 @@ def parse_file(
     logger.debug("trying to parse module header of %r", path)
 
     preamble = read_head_lines(path, preamble_lines, None)
-    block_lines: Optional[int] = None
+    block_lines: int | None = None
     if block_wrap:
         block_lines, header_lines = _parse_block_wrap(preamble)
     else:
@@ -417,7 +416,7 @@ def add_header(
         module_lines, path + BACKUP_SUFFIX, None
     ):
         logger.warning("Failed to create backup of %s - skip!", path)
-        return False
+        return
 
     header.underlay(PROJ_CONSTS)
     header.module_name = os.path.basename(path).removesuffix(".py")
@@ -450,41 +449,38 @@ def add_header(
 
 def find_matching_project_pattern(
     src_path: str, mig_code_base: str
-) -> Optional[str]:
+) -> str | None:
     """For the given source path, find any matching project pattern."""
     for pattern in list_code_files():
         pattern = os.path.normpath(
             os.path.join(mig_code_base, CODE_ROOT, pattern)
         )
-        logger.debug("Testing %s against %s", src_path, pattern)
         if src_path == pattern or fnmatch.fnmatch(src_path, pattern):
             return pattern
-        # else:
-        #     logger.debug("Source path %s does not match %s", src_path, pattern)
     return None
 
 
-def usage(name="addheader.py"):
+def usage(name: str = "addheader.py") -> None:
     """Usage help"""
 
-    print("""Usage: {name!s} [OPTIONS...] [TARGET]
+    print("""Usage: {name} [OPTIONS...] [TARGET]
 Add license headers to source code files.
 
 TARGET defaults to CWD.
 
 OPTIONS may be one or more of:
-   -h, --help                 Display this message.
-   -f, --force                Force updates even to modules that already have license
-                              headers.
-   -m, --mig-code-base=TARGET The root of the migrid sync repository tree.
-                              Defaults to TARGET if not specified.
-   -l, --log-level=WARNING    The log level to use while adding headers.  
-   --ignore=REGEX             A regex pattern specifying files under TARGET to
-                              ignore. if --select is also given, --ignore is
-                              applied after --select.
-   --select=REGEX             A regex pattern specifying files under TARGET to
-                              select, ignoring all others. If --ignore is also
-                              given, --select is applied first.
+   -h, --help                  Display this message.
+   -f, --force                 Force updates even to modules that already have license
+                               headers.
+   -m, --mig-code-base=TARGET  The root of the migrid sync repository tree.
+                               Defaults to TARGET if not specified.
+   -l, --log-level=WARNING     The log level to use while adding headers.  
+   --ignore=REGEX              A regex pattern specifying files under TARGET to
+                               ignore. if --select is also given, --ignore is
+                               applied after --select.
+   --select=REGEX              A regex pattern specifying files under TARGET to
+                               select, ignoring all others. If --ignore is also
+                               given, --select is applied first.
 """.format(name=name))
 
 
@@ -530,6 +526,13 @@ def _parse_options(args: list[str]) -> Options:
             )
         )
 
+    if not os.path.isdir(target):
+        print(
+            "Error: TARGET must be a directory but {!r} was not".format(target)
+        )
+        usage()
+        sys.exit(1)
+
     try:
         for opt, value in opts:
             if opt in ("-f", "--force"):
@@ -538,6 +541,11 @@ def _parse_options(args: list[str]) -> Options:
                 parsed.log_level = value.strip().upper()
             elif opt in ("-m", "--mig-code-base"):
                 parsed.mig_code_base = os.path.abspath(value)
+                if not os.path.isdir(parsed.mig_code_base):
+                    raise Exception(
+                        "-m/--mig-code-base must be a directory but {!r} is "
+                        "not".format(parsed.mig_code_base)
+                    )
             elif opt == "--skip-backup":
                 parsed.skip_backup = True
             elif opt == "--ignore":
@@ -559,9 +567,6 @@ def _parse_options(args: list[str]) -> Options:
         usage()
         sys.exit(1)
 
-    if parsed.mig_code_base is None:
-        parsed.mig_code_base = parsed.target
-
     return parsed
 
 
@@ -569,12 +574,6 @@ def main(argv: list[str]) -> None:
     """Run header addition for given argv."""
     opts = _parse_options(argv[1:])
     logging.basicConfig(level=opts.log_level)
-
-    selected = 0
-    non_selected = 0
-    ignored = 0
-    project_pattern_skipped = 0
-    processed = 0
 
     for root, _, files in os.walk(opts.target):
         # skip all dot dirs - they are from repos etc and _not_ jobs
@@ -590,23 +589,16 @@ def main(argv: list[str]) -> None:
                 continue
 
             if opts.select and not opts.select.match(src_path):
-                non_selected += 1
                 continue
 
-            selected += 1
-
             if opts.ignore and opts.ignore.match(src_path):
-                ignored += 1
                 continue
 
             pattern = find_matching_project_pattern(
                 src_path, opts.mig_code_base
             )
             if pattern is None:
-                project_pattern_skipped += 1
                 continue
-
-            processed += 1
 
             logger.info("Matched %s against %s", src_path, pattern)
             add_header(
@@ -616,15 +608,7 @@ def main(argv: list[str]) -> None:
                 create_backup=not opts.skip_backup,
             )
 
-    print(COMPLETE_MESSAGE % opts.target)
-    print(
-        "Selected:                {}".format(selected),
-        "Non-selected:            {}".format(non_selected),
-        "Ignored:                 {}".format(ignored),
-        "Project pattern skipped: {}".format(project_pattern_skipped),
-        "Processed:               {}".format(processed),
-        sep="\n",
-    )
+    print(COMPLETE_MESSAGE.format(target=opts.target))
 
 
 if __name__ == "__main__":
