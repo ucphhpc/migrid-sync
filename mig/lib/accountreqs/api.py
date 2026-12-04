@@ -179,7 +179,7 @@ def post_reject(
     """
     if not check_account_requests_permit(configuration, request_info.client_id):
         return create_handler_response(
-            403, error="you are not permitted to manage peers"
+            403, error="you are not permitted to manage account requests"
         )
 
     # TODO: dependency injection
