@@ -2209,7 +2209,7 @@ def edit_gdp_user(
         print(msg)
 
     # Return early if 'new' main user exists
-    # NOTE: We don't want to force in this case 
+    # NOTE: We don't want to force in this case
     #       as both edit and rollback will fail
 
     new_user = copy.deepcopy(changes)
@@ -2348,6 +2348,16 @@ def edit_gdp_user(
         # NOTE: if accept invite checks client_id it must be changed here, too
         if project_dict.get("state", None) == "invited":
             template = "transfer project invitation: %r" % project_name
+            if verbose:
+                print(template)
+            _logger.info(log_prefix + template)
+            continue
+
+        # Removed project participation require no further action
+        # NOTE: We leave the project metadata for traceability and keep it as is
+        if project_dict.get("state", None) == "removed":
+            template = "skipping project user edit for removed project: %r" \
+                     % project_name
             if verbose:
                 print(template)
             _logger.info(log_prefix + template)
