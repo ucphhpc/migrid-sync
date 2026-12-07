@@ -45,7 +45,7 @@ except:
 
 from mig.shared.base import client_id_dir, valid_dir_input, extract_field, \
     fill_distinguished_name, expand_openid_alias, get_short_id, \
-    force_native_str, distinguished_name_to_user
+    force_native_str
 from mig.shared.defaults import default_vgrid, all_vgrids, any_vgrid, \
     keyword_auto, gdp_distinguished_field, io_session_timeout, \
     valid_gdp_auth_scripts as valid_auth_scripts
@@ -2209,7 +2209,7 @@ def edit_gdp_user(
         print(msg)
 
     # Return early if 'new' main user exists
-    # NOTE: We don't want to force in this case
+    # NOTE: We don't want to force in this case 
     #       as both edit and rollback will fail
 
     new_user = copy.deepcopy(changes)
@@ -2380,58 +2380,44 @@ def edit_gdp_user(
 
         # Generate transaction information needed by rollback
 
-        # If user was removed from project then only update project metadata
-        if project_dict.get('state', '') == 'removed':
-            new_project_user = distinguished_name_to_user(project_user_id)
-            new_project_user.update(new_changes)
-            fill_distinguished_name(new_project_user, force_update=True)
+        mig_user_dict = mig_user_map.get(project_user_id, None)
+        if not mig_user_dict:
+            msg = "missing user entry: %r in MiG DB" % project_user_id
+            if verbose:
+                print("ERROR: %s" % msg)
+            _logger.error(log_prefix + msg)
+            if not force:
+                rollback = True
+                break
+        fill_distinguished_name(mig_user_dict)
+        fill_distinguished_name(new_changes)
+        mig_edit_transactions.append({'source': copy.deepcopy(mig_user_dict),
+                                      'target': copy.deepcopy(new_changes)})
+
+        # Change project user in MiG user database and on filesystem
+
+        try:
+            new_project_user = edit_user(project_user_id, new_changes,
+                                         removes, conf_path, mig_db_path,
+                                         force, verbose)
             new_project_user_id = new_project_user['distinguished_name']
-            project_dict['client_id'] = new_project_user_id
             new_user_ids.append(new_project_user_id)
-            template = "project metadata:\n%r" % project_user_id \
-                    + "\nchanged to:\n%r" % new_project_user_id
+            project_dict['client_id'] = new_project_user_id
+
+            template = "project user:\n%r" % project_user_id \
+                + "\nchanged to:\n%r" % new_project_user_id
             if verbose:
                 print(template)
             _logger.info(log_prefix + template)
-        else:
-            mig_user_dict = mig_user_map.get(project_user_id, None)
-            if not mig_user_dict:
-                msg = "missing user entry: %r in MiG DB" % project_user_id
-                if verbose:
-                    print("ERROR: %s" % msg)
-                _logger.error(log_prefix + msg)
-                if not force:
-                    rollback = True
-                    break
-
-            fill_distinguished_name(mig_user_dict)
-            fill_distinguished_name(new_changes)
-            mig_edit_transactions.append({'source': copy.deepcopy(mig_user_dict),
-                                          'target': copy.deepcopy(new_changes)})
-
-            # Change project user in MiG user database and on filesystem
-
-            try:
-                new_project_user = edit_user(project_user_id, new_changes,
-                                             removes, conf_path, mig_db_path,
-                                             force, verbose)
-                new_project_user_id = new_project_user['distinguished_name']
-                new_user_ids.append(new_project_user_id)
-                project_dict['client_id'] = new_project_user_id
-                template = "project user:\n%r" % project_user_id \
-                    + "\nchanged to:\n%r" % new_project_user_id
-                if verbose:
-                    print(template)
-                _logger.info(log_prefix + template)
-            except Exception as exc:
-                msg = "failed to edit user: %r: %s" \
-                    % (project_user_id, exc)
-                if verbose:
-                    print("ERROR: %s" % msg)
-                _logger.error(log_prefix + msg)
-                if not force:
-                    rollback = True
-                    break
+        except Exception as exc:
+            msg = "failed to edit user: %r: %s" \
+                % (project_user_id, exc)
+            if verbose:
+                print("ERROR: %s" % msg)
+            _logger.error(log_prefix + msg)
+            if not force:
+                rollback = True
+                break
 
     # Update main user
 
