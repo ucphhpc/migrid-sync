@@ -217,14 +217,14 @@ def fill_user(target):
     return target
 
 
-def fill_distinguished_name(user):
+def fill_distinguished_name(user, force_update=False):
     """Fill distinguished_name field from other fields if not already set.
 
     Please note that MiG certificates get empty fields set to NA, so this
     is translated here, too.
     """
 
-    if user.get('distinguished_name', ''):
+    if user.get('distinguished_name', '') and not force_update:
         return user
     else:
         user['distinguished_name'] = ''
