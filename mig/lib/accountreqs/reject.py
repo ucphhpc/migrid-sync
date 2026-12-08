@@ -31,11 +31,10 @@ from mig.lib.peers.storage import (
     remove_pending_peers_from_client,
 )
 from mig.lib.users.repository import UserRepository, UserSearchFilter
-from mig.shared.configuration import Configuration
 
 
 def reject_account_request(
-    cfg: Configuration,
+    cfg: object,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
     accreq_id: str,
