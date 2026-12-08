@@ -28,7 +28,7 @@
 import os
 from datetime import datetime, timedelta
 
-from mig.lib.accountreqs import AccountRequest
+from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     list_peers_accepted,
@@ -121,7 +121,9 @@ class TestCreateUserFromAccountRequest(MigTestCase):
         UserRepository(self.configuration).save(TEST_PEER_CONTACT)
 
     def test_created_user_can_be_read_from_repository(self) -> None:
-        repository = UserRepository(self.configuration)
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
+        accreq_id = accreq_repo.save(TEST_ACCREQ)
         add_accepted_peers_to_client(
             self.configuration,
             client_id=TEST_PEER_CONTACT.distinguished_name,
@@ -131,10 +133,11 @@ class TestCreateUserFromAccountRequest(MigTestCase):
         )
 
         user = create_user_from_account_request(
-            self.configuration, repository, TEST_ACCREQ
+            self.configuration, accreq_repo, user_repo, accreq_id
         )
-        actual = repository.read_all()
+        actual = user_repo.read_all()
 
+        assert isinstance(user, User)
         expected = {
             TEST_PEER_CONTACT.distinguished_name: TEST_PEER_CONTACT,
             user.distinguished_name: user,
@@ -142,20 +145,23 @@ class TestCreateUserFromAccountRequest(MigTestCase):
         assert expected == actual
 
     def test_50_unique_ids_are_different(self) -> None:
-        repository = UserRepository(self.configuration)
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
 
         unique_ids = set()
         for i in range(50):
             accreq = TEST_ACCREQ.copy()
             accreq.email = "external{}@example.com".format(i)
+            accreq_id = accreq_repo.save(accreq)
             add_accepted_peers_to_client(
                 self.configuration,
                 client_id=TEST_PEER_CONTACT.distinguished_name,
                 peers_dict={accreq.distinguished_name: {"expire": TEST_EXPIRE}},
             )
             user = create_user_from_account_request(
-                self.configuration, repository, accreq
+                self.configuration, accreq_repo, user_repo, accreq_id
             )
+            assert isinstance(user, User)
             unique_ids.add(user.unique_id)
 
         self.assertEqual(len(unique_ids), 50)

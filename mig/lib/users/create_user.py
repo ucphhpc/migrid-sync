@@ -30,7 +30,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
-from mig.lib.accountreqs import AccountRequest
+from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.peers.storage import list_peers_accepted
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.shared.accountstate import (
@@ -107,19 +107,22 @@ def _find_effective_expire(
 
 
 def create_user_from_account_request(
-    cfg: Configuration,
-    repository: UserRepository,
-    accreq: AccountRequest,
+    cfg: object,
+    accreq_repo: AccountRequestRepository,
+    user_repo: UserRepository,
+    accreq_id: str,
     *,
     main_id: str | None = None,
     short_id: str | None = None,
     gdp: str | None = None,
     now: datetime | None = None,
-) -> User:
+) -> str | User:
     """Create a user object from the given account request.
 
     Args:
-        repository: The user repository to store the user in.
+        cfg: The MiG server configuration.
+        accreq_repo: The account request repository.
+        user_repo: The user repository to store the user in.
         accreq: The account request to create a user from.
         main_id: An identifier based on the authentication method, for example
             an OIDC subject (sub) claim, a certificate ID, or an Open ID SREG
@@ -131,24 +134,28 @@ def create_user_from_account_request(
         now: The current time as a datetime.
     """
 
+    accreq = accreq_repo.read(accreq_id)
+    if accreq is None:
+        return "account request not found"
+
     if now is None:
         now = datetime.now()
 
-    peer_contact = _find_peer_contact(repository, accreq)
+    peer_contact = _find_peer_contact(user_repo, accreq)
     if peer_contact is None:
-        raise Exception("could not find account request peer")
+        return "could not find account request peer"
 
     # find accepted peer corresponding to the account request
     accepted_peers = list_peers_accepted(cfg, peer_contact.distinguished_name)
     accepted_peer = accepted_peers.get(accreq.distinguished_name)
     if accepted_peer is None:
-        raise Exception("account request has not been accepted")
+        return "account request has not been accepted"
 
     effective_expire = _find_effective_expire(accreq, accepted_peer, now=now)
     if effective_expire is None:
-        raise Exception(
-            "account request expire {} vs peer expire {} prevents {} as peer "
-            "contact for {}".format(
+        return (
+            "account request expire {} vs peer expire {} prevents {} as peer"
+            " contact for {}".format(
                 accreq.expire,
                 accepted_peer.get("expire"),
                 peer_contact.distinguished_name,
@@ -157,7 +164,7 @@ def create_user_from_account_request(
         )
 
     user = User(
-        unique_id=repository.generate_unique_id(),
+        unique_id=user_repo.generate_unique_id(),
         main_id=main_id,
         short_id=short_id,
         country=accreq.country,
@@ -177,7 +184,7 @@ def create_user_from_account_request(
         gdp=gdp,
     )
 
-    repository.save(user)
+    user_repo.save(user)
 
     user_dict = user.to_dict()
     update_account_expire_cache(cfg, user_dict=user_dict)
