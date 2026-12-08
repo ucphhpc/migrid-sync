@@ -105,6 +105,8 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
         self.assertEqual(actual_resp, expected_resp)
 
     def test_returns_expected_users_with_default_limit_and_offset(self):
+        user_repo = UserRepository(self.configuration)
+
         actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
             self.request_info(
@@ -113,13 +115,9 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
             ),
         )
 
-        sorted_user_dicts = [
-            distinguished_name_to_user(dn)
-            for dn in sorted(self._TEST_PROVISION_DNS)
-        ]
         expected_users = [
-            User.from_dict(user_dict) for user_dict in sorted_user_dicts[0:10]
-        ]
+            user_repo.read_by_dn(dn) for dn in sorted(self._TEST_PROVISION_DNS)
+        ][0:10]
         expected_resp = {
             "status": 200,
             "error": None,
@@ -134,6 +132,8 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
         self.assertEqual(actual_data, expected_data)
 
     def test_returns_expected_users_with_specified_limit_and_offset(self):
+        user_repo = UserRepository(self.configuration)
+
         actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
             self.request_info(
@@ -144,13 +144,9 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
             ),
         )
 
-        sorted_user_dicts = [
-            distinguished_name_to_user(dn)
-            for dn in sorted(self._TEST_PROVISION_DNS)
-        ]
         expected_users = [
-            User.from_dict(user_dict) for user_dict in sorted_user_dicts[4:9]
-        ]
+            user_repo.read_by_dn(dn) for dn in sorted(self._TEST_PROVISION_DNS)
+        ][4:9]
         expected_resp = {
             "status": 200,
             "error": None,
@@ -161,6 +157,7 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
                 _user_template_item(user) for user in expected_users if user
             ]
         }
+        assert actual_data == expected_data
         self.assertEqual(actual_resp, expected_resp)
         self.assertEqual(actual_data, expected_data)
 
