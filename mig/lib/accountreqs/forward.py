@@ -31,11 +31,24 @@ from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
 def forward_account_request(
-    configuration,
+    cfg,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
     accreq_id: str,
 ) -> str | None:
+    """Forward the account request specified by the given account request ID, or
+    return an error message.
+
+    Args:
+        cfg: The MiG server configuration.
+        accreq_repo: The account request repository.
+        user_repo: The user repository.
+        accreq_id: The account request ID of the account request to forward.
+
+    Returns:
+        None if forwarding was successful, and an error message otherwise.
+    """
+
     accreq = accreq_repo.read(accreq_id)
     if accreq is None:
         return "account request not found"
@@ -48,7 +61,7 @@ def forward_account_request(
     peer_contact = peer_contacts[0]
 
     if not add_pending_peers_to_client(
-        configuration,
+        cfg,
         peer_contact.distinguished_name,
         [(accreq.distinguished_name, accreq.to_dict())],
     ):
