@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # user - Definition and logic of user records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -59,6 +58,7 @@ class User:
     peers_email: str
     state: str
     gdp: str | None = None
+    unique_id: str | None = None
 
     @property
     def distinguished_name(self) -> str:
@@ -110,6 +110,9 @@ class User:
             "path": self.path,
         }
 
+        if self.unique_id:
+            result["unique_id"] = self.unique_id
+
         if self.gdp:
             result[gdp_distinguished_field] = self.gdp
 
@@ -147,6 +150,7 @@ class User:
                 peers_full_name=data.get("peers_full_name", ""),
                 state=data.get("state", ""),
                 gdp=data.get(gdp_distinguished_field),
+                unique_id=data.get("unique_id"),
             )
         except Exception as err:
             log.warning(

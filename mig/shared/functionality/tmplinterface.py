@@ -51,6 +51,7 @@ import os
 import sys
 from io import BytesIO
 
+from mig.lib.accountreqs import templates as accountreqs_templates
 from mig.lib.peers import templates as peers_templates
 from mig.lib.reqinfo import coalesce_request, unwrap_coalesce_request_exceptions
 from mig.shared import returnvalues
@@ -109,10 +110,16 @@ def main(client_id, user_arguments_dict, environ=None, configuration=None):
     )
 
 
-TMPL_DATA_HANDLERS = {**peers_templates.TMPL_DATA_HANDLERS}
+TMPL_DATA_HANDLERS = {
+    **accountreqs_templates.TMPL_DATA_HANDLERS,
+    **peers_templates.TMPL_DATA_HANDLERS,
+}
 
 
-NORMALIZE_INPUTS_BY_PACKAGE = {**peers_templates.NORMALIZE_INPUTS_BY_PACKAGE}
+NORMALIZE_INPUTS_BY_PACKAGE = {
+    **accountreqs_templates.NORMALIZE_INPUTS_BY_PACKAGE,
+    **peers_templates.NORMALIZE_INPUTS_BY_PACKAGE,
+}
 
 
 def create_tmpl_response(
@@ -195,9 +202,7 @@ def _main(
     # 1. validate data required for a basic JSON request
     assert isinstance(request_data, dict)
     try:
-        request_info = coalesce_request(
-            request_data, client_id=client_id
-        )
+        request_info = coalesce_request(request_data, client_id=client_id)
     except Exception as err:
         errors_info = unwrap_coalesce_request_exceptions(err)
         logger.error(
@@ -303,7 +308,9 @@ def _main(
         )
 
     if normalize_inputs_fn is not None:
-        request_info.normalized_request_data = normalize_inputs_fn(request_info.request_data)
+        request_info.normalized_request_data = normalize_inputs_fn(
+            request_info.request_data
+        )
 
     # 3. attempt to handle the request
     template_data_exit_resp = None
