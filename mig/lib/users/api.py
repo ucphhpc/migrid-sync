@@ -31,6 +31,13 @@ from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.create_user import create_user_from_account_request
 from mig.lib.users.repository import UserRepository
+from mig.lib.users.user import User
+
+
+def _not_permitted_response() -> HandlerResponse:
+    return create_handler_response(
+        403, error="you are not permitted to manage users"
+    )
 
 
 def post_create(
@@ -40,9 +47,7 @@ def post_create(
     Request handler: POST /users/create
     """
     if not check_account_requests_permit(configuration, request_info.client_id):
-        return create_handler_response(
-            403, error="you are not permitted to manage account requests"
-        )
+        return _not_permitted_response()
 
     # TODO: dependency injection
     accreq_repo = AccountRequestRepository(configuration)
@@ -53,13 +58,13 @@ def post_create(
     errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq = accreq_repo.read(accreq_id)
-        if accreq is None:
-            errors[accreq_id] = "account request not found"
-            continue
-
-        _ = create_user_from_account_request(configuration, user_repo, accreq)
-        successes.append(accreq_id)
+        error_or_user = create_user_from_account_request(
+            configuration, accreq_repo, user_repo, accreq_id
+        )
+        if isinstance(error_or_user, User):
+            successes.append(accreq_id)
+        else:
+            errors[accreq_id] = error_or_user
 
     return create_handler_response(
         400 if errors else 200, errors=errors, successes=successes
