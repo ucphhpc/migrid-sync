@@ -25,6 +25,8 @@
 
 """Template data handlers for account requests management."""
 
+from __future__ import annotations
+
 import os
 from enum import Enum
 from typing import Any
@@ -92,7 +94,9 @@ def _parse_account_request_state(state: str) -> AccountRequestState | None:
         return None
 
 
-def _account_request_template_item(accreq_id: str, accreq: AccountRequest) -> dict[str, Any]:
+def _account_request_template_item(
+    accreq_id: str, accreq: AccountRequest
+) -> dict[str, Any]:
     return {
         key: value
         for key, value in accreq.to_dict().items()

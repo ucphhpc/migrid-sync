@@ -25,6 +25,8 @@
 
 """Search account requests."""
 
+from __future__ import annotations
+
 from enum import Enum
 
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
