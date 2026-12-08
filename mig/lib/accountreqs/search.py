@@ -60,7 +60,7 @@ def _find_account_request_state(
         return AccountRequestState.INVALID_PEER_CONTACT
 
     # TODO: handle multiple peer contacts
-    pending = list_peers_requested(cfg, peer_contacts[0])
+    pending = list_peers_requested(cfg, peer_contacts[0].distinguished_name)
     if any(
         accreq.distinguished_name == penpeer["distinguished_name"]
         for penpeer in pending
@@ -68,7 +68,7 @@ def _find_account_request_state(
         return AccountRequestState.PENDING
 
     # TODO: handle multiple peer contacts
-    accepted = list_peers_accepted(cfg, peer_contacts[0])
+    accepted = list_peers_accepted(cfg, peer_contacts[0].distinguished_name)
     if any(
         accreq.distinguished_name == accpeer["distinguished_name"]
         for accpeer in accepted
@@ -99,8 +99,8 @@ def search_account_requests(
     accreq_repo: AccountRequestRepository,
     *,
     query: str | None = None,
-    state: AccountRequestState | None = None
-) -> list[AccountRequest]:
+    state: AccountRequestState | None = None,
+) -> list[tuple[str, AccountRequest]]:
     """Search account requests matching the given query and of the given state.
 
     Args:
@@ -112,13 +112,14 @@ def search_account_requests(
         state: The state of account requests to return.
 
     Returns:
-        All account requests of the given state, and matching the query.
+        All account request IDs and account requests for all of the given state,
+        and matching the query.
     """
 
     filtered_accreqs = []
     all_users = list(user_repo.read_all().values())
 
-    for accreq in accreq_repo.read_all():
+    for accreq_id, accreq in accreq_repo.read_all():
         if query and not _match_query_with_account_request(query, accreq):
             continue
 
@@ -129,6 +130,7 @@ def search_account_requests(
             if accreq_state != state:
                 continue
 
-        filtered_accreqs.append(accreq)
+        filtered_accreqs.append((accreq_id, accreq))
 
-    return filtered_accreqs
+    # sort by email
+    return sorted(filtered_accreqs, key=lambda pair: pair[1].email)

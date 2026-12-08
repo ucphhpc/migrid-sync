@@ -62,7 +62,7 @@ def get_summary(
     peer_accepted = 0
 
     all_users = list(user_repo.read_all().values())
-    for accreq in accreq_repo.read_all():
+    for _accreq_id, accreq in accreq_repo.read_all():
         peer_contacts = user_repo.search(
             UserSearchFilter(accreq.peers_email), all_users
         )

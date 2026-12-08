@@ -165,8 +165,8 @@ class TestReadAll(AccountRequestRepositoryTestCase):
         for i in range(3):
             accreq = test_account_request()
             accreq.email = "external{}@example.com".format(i + 1)
-            repository.save(accreq)
-            expected.append(accreq)
+            accreq_id = repository.save(accreq)
+            expected.append((accreq_id, accreq))
 
         actual = repository.read_all()
-        self.assertEqual(sorted(actual, key=lambda req: req.email), expected)
+        self.assertEqual(sorted(actual, key=lambda req: req[1].email), expected)
