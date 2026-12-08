@@ -24,6 +24,8 @@
 # --- END_HEADER ---
 #
 
+"""User creation logic."""
+
 from __future__ import annotations
 
 import logging
