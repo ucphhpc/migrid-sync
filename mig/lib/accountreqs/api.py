@@ -42,6 +42,7 @@ from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo, unlistify
 from mig.lib.users.create_user import create_user_from_account_request
 from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.lib.users.user import User
 
 
 def get_summary(
@@ -197,13 +198,13 @@ def post_create_user(
     errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq = accreq_repo.read(accreq_id)
-        if accreq is None:
-            errors[accreq_id] = "account request not found"
-            continue
-
-        _ = create_user_from_account_request(configuration, user_repo, accreq)
-        successes.append(accreq_id)
+        error_or_user = create_user_from_account_request(
+            configuration, accreq_repo, user_repo, accreq_id
+        )
+        if isinstance(error_or_user, User):
+            successes.append(accreq_id)
+        else:
+            errors[accreq_id] = error_or_user
 
     return create_handler_response(
         400 if errors else 200, errors=errors, successes=successes
