@@ -50,7 +50,8 @@ class AccountRequestRepository:
     def __init__(self, configuration: Any) -> None:
         """Initialize an account request repository.
 
-        :param configuration: A reference to the configuration object.
+        Args:
+            configuration: A reference to the configuration object.
         """
         self._cfg = configuration
         self._initialize_directory()
@@ -69,14 +70,22 @@ class AccountRequestRepository:
     def _path(self, accreq_id: str) -> str:
         """Returns the path to an account request file.
 
-        :param accreq_id: The ID of the account request.
+        Args:
+            accreq_id: The ID of the account request.
+
+        Returns:
+            The path to the corresponding account request file.
         """
         return os.path.join(self._cfg.user_pending, accreq_id)
 
     def read(self, accreq_id: str) -> AccountRequest | None:
         """Read the identified account request.
 
-        :param accreq_id: The ID of the account request to read.
+        Args:
+            accreq_id: The ID of the account request to read.
+
+        Returns:
+            The read account request, if it exists, None otherwise.
         """
         try:
 
@@ -92,7 +101,11 @@ class AccountRequestRepository:
     def save(self, accreq: AccountRequest) -> str:
         """Save the given account request.
 
-        :param accreq: The account request to save.
+        Args:
+            accreq: The account request to save.
+
+        Returns:
+            The account request ID of the saved account request.
         """
         status, path_or_err = save_account_request(self._cfg, accreq.to_dict())
         if not status:
@@ -108,7 +121,11 @@ class AccountRequestRepository:
         """Removes the specified account request, if it exists. Raises
         `FileNotFoundError` if it does not exist.
 
-        :param accreq_id: The ID of the account request to remove.
+        Args:
+            accreq_id: The ID of the account request to remove.
+
+        Raises:
+            FileNotFoundError: if the specified account request does not exist.
         """
         try:
             os.remove(os.path.join(self._cfg.user_pending, accreq_id))
@@ -119,10 +136,11 @@ class AccountRequestRepository:
             raise
         log.info("Removed account request %r", accreq_id)
 
-    def read_all(self) -> list[AccountRequest]:
+    def read_all(self) -> list[tuple[str, AccountRequest]]:
         """Read all account requests.
 
-        :return: All account requests.
+        Returns:
+            A list of tuples of account request IDs and account requests.
         """
         try:
             accreq_ids: list[str] = os.listdir(self._cfg.user_pending)
@@ -132,7 +150,7 @@ class AccountRequestRepository:
             )
             return []
 
-        accreqs = []
+        results = []
         for accreq_id in accreq_ids:
             if accreq_id.startswith("."):
                 # skip dot-files like `.placeholder`, to avoid unnecessary
@@ -145,7 +163,7 @@ class AccountRequestRepository:
                 continue
             accreq = AccountRequest.from_dict(data)  # type: ignore
             if accreq is not None:
-                accreqs.append(accreq)
+                results.append((accreq_id, accreq))
 
-        log.info("Read all account requests count=%d", len(accreqs))
-        return accreqs
+        log.info("Read all account requests count=%d", len(results))
+        return results

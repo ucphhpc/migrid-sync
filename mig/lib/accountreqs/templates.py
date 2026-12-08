@@ -138,7 +138,13 @@ def template_data_handler_get_accountreqs(
         state=state,
     )
 
-    return create_handler_response(status=200, data=accreqs)
+    return create_handler_response(
+        status=200,
+        data=[
+            _account_request_template_item(accreq_id, accreq)
+            for accreq_id, accreq in accreqs
+        ],
+    )
 
 
 def template_data_handler_get_accountreqs_view(
@@ -159,7 +165,7 @@ def template_data_handler_get_accountreqs_view(
     accreq_id = request_info.arg_value("accreq_id", str)
     if not accreq_id or not validate_account_request_id(accreq_id):
         return create_handler_response(
-            400, error="a valid account request id must be given"
+            400, error="a valid account request id must be provided"
         )
 
     accreq = accreq_repo.read(accreq_id)
@@ -185,7 +191,9 @@ def template_data_handler_get_users(
 
     user_repo = UserRepository(configuration)
 
-    users = list(user_repo.read_all().values())
+    users = [
+        _user_template_item(user) for user in user_repo.read_all().values()
+    ]
     return create_handler_response(200, data=users)
 
 
@@ -208,14 +216,12 @@ def template_data_handler_get_users_view(
     user_unique_id = request_info.arg_value("user_unique_id", str)
     if user_unique_id and not validate_user_unique_id(user_unique_id):
         return create_handler_response(
-            400, error="a valid user unique id must be given"
+            400, error="user_unique_id must be valid"
         )
 
     user_dn = request_info.arg_value("user_dn", str)
     if user_dn and not validate_distinguished_name(user_dn):
-        return create_handler_response(
-            400, error="a valid user distinguished name must be given"
-        )
+        return create_handler_response(400, error="user_dn must be valid")
 
     if user_unique_id:
         user = user_repo.read_by_unique_id(user_unique_id)
