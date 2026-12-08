@@ -39,25 +39,26 @@ TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
 
-test_account_request = AccountRequest(
-    comment="A comment",
-    country="DK",
-    created=datetime(2020, 1, 1, 12, 0, 0),
-    email="external@example.com",
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="Copenhagen",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    path="",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email="peer@unit.organization.edu",
-    peers_full_name="Peer Contact Full Name",
-    state="NA",
-    auth=["migoid"],
-)
+def test_account_request() -> AccountRequest:
+    return AccountRequest(
+        comment="A comment",
+        country="DK",
+        created=datetime(2020, 1, 1, 12, 0, 0),
+        email="external@example.com",
+        expire=datetime(2021, 1, 1, 12, 0, 0),
+        full_name="Full Name",
+        locality="Copenhagen",
+        openid_names=[],
+        organization="Organization",
+        organizational_unit="Unit",
+        path="",
+        password=TEST_PASSWORD_SCRAMBLE,
+        password_hash=TEST_PASSWORD_HASH,
+        peers_email="peer@unit.organization.edu",
+        peers_full_name="Peer Contact Full Name",
+        state="NA",
+        auth=["migoid"],
+    )
 
 
 class AccountRequestRepositoryTestCase(MigTestCase):
@@ -80,7 +81,7 @@ class TestSave(AccountRequestRepositoryTestCase):
     def test_creates_file_at_expected_path(self) -> None:
         repository = AccountRequestRepository(self.configuration)
 
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         actual_id = repository.save(accreq)
         actual_path = self._path(actual_id)
 
@@ -90,7 +91,7 @@ class TestSave(AccountRequestRepositoryTestCase):
     def test_creates_file_with_expected_pickled_content(self) -> None:
         repository = AccountRequestRepository(self.configuration)
 
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         actual_id = repository.save(accreq)
         actual_path = self._path(actual_id)
 
@@ -109,7 +110,7 @@ class TestRemove(AccountRequestRepositoryTestCase):
 
     def test_removes_saved_account_request(self) -> None:
         repository = AccountRequestRepository(self.configuration)
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         actual_id = repository.save(accreq)
         actual_path = self._path(actual_id)
 
@@ -119,7 +120,7 @@ class TestRemove(AccountRequestRepositoryTestCase):
 
     def test_not_idempotent(self) -> None:
         repository = AccountRequestRepository(self.configuration)
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         actual_id = repository.save(accreq)
 
         repository.remove(actual_id)
@@ -132,7 +133,7 @@ class TestRead(AccountRequestRepositoryTestCase):
 
     def test_returns_expected_saved_account_request(self) -> None:
         repository = AccountRequestRepository(self.configuration)
-        expected = test_account_request.copy()
+        expected = test_account_request()
         accreq_id: str = repository.save(expected)
 
         actual = repository.read(accreq_id)
@@ -163,7 +164,7 @@ class TestReadAll(AccountRequestRepositoryTestCase):
         # prepare some account requests
         expected = []
         for i in range(3):
-            accreq = test_account_request.copy()
+            accreq = test_account_request()
             accreq.email = "external{}@example.com".format(i + 1)
             repository.save(accreq)
             expected.append(accreq)

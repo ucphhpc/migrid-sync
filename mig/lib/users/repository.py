@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # repository - Functionality related to the user repository.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -103,6 +102,42 @@ class UserRepository:
             )
             raise
 
+    def read_by_dn(self, distinguished_name: str) -> User | None:
+        """Reads a user record by the given distinguished name, if one exists.
+
+        Args:
+            distinguished_name: The distinguished name of the user to read.
+        Returns:
+            The User if it exists, otherwise None.
+        """
+        with self._lock_user_db(exclusive=False):
+            user_db = self._load_user_db()
+            if distinguished_name not in user_db:
+                return None
+            return User.from_dict(user_db[distinguished_name])
+
+    def read_by_unique_id(self, unique_id: str) -> User | None:
+        """Reads a user by the given unique id, if a user exists.
+
+        Args:
+            unique_id: The unique ID of the user to read.
+        Returns:
+            The User if it exists, otherwise None.
+        """
+        with self._lock_user_db(exclusive=False):
+            user_db = self._load_user_db()
+            user_data = next(
+                (
+                    user
+                    for user in user_db.values()
+                    if user.get("unique_id") == unique_id
+                ),
+                None,
+            )
+            if user_data is None:
+                return None
+            return User.from_dict(user_data)
+
     def save(self, user: User) -> None:
         """Saves the specified user record into the user database."""
         with self._lock_user_db(exclusive=True):
@@ -118,7 +153,7 @@ class UserRepository:
         """Reads all users from the user database.
 
         :return: All users as a dictionary, mapping distinguished names to user
-            data dictionaries.
+            records.
         """
         with self._lock_user_db(exclusive=False):
             user_db = self._load_user_db()
