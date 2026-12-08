@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # api - API route handlers for account request management
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -32,6 +31,7 @@ from collections import defaultdict
 
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
+from mig.lib.accountreqs.reject import reject_account_request
 from mig.lib.accountreqs.validation import validate_account_request_ids
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.peers.storage import (
@@ -175,7 +175,7 @@ def post_reject(
     configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """
-    Request handler: POST /accountreqs/forward
+    Request handler: POST /accountreqs/reject
     """
     if not check_account_requests_permit(configuration, request_info.client_id):
         return create_handler_response(
@@ -196,54 +196,16 @@ def post_reject(
             400, error="invalid account request id(s) given"
         )
 
-    errors: dict[str, list[str]] = defaultdict(list)
+    errors: dict[str, list[str]] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq = accreq_repo.read(accreq_id)
-        if accreq is None:
-            errors[accreq_id].append("account request not found")
-            continue
-
-        try:
-            accreq_repo.remove(accreq_id)
-        except FileNotFoundError:
-            errors[accreq_id].append("account request not found")
-            continue
-        except Exception:
-            errors[accreq_id].append("error removing account request")
-
-        peer_contacts = user_repo.search(UserSearchFilter(accreq.peers_email))
-
-        # TODO: handle more peer contacts
-        peer_contact = peer_contacts[0]
-
-        if not remove_pending_peers_from_client(
-            configuration,
-            peer_contact.distinguished_name,
-            [accreq.distinguished_name],
-        ):
-            errors[accreq_id].append(
-                "could not remove pending peer from peer contact"
-            )
-
-        if not remove_accepted_peers_from_client(
-            configuration,
-            peer_contact.distinguished_name,
-            [accreq.distinguished_name],
-        ):
-            errors[accreq_id].append(
-                "could not remove accepted peer from peer contact"
-            )
-
-        if not errors[accreq_id]:
+        accreq_errors = reject_account_request(
+            configuration, accreq_repo, user_repo, accreq_id
+        )
+        if accreq_errors:
+            errors[accreq_id] = accreq_errors
+        else:
             successes.append(accreq_id)
-
-    # clean errors of empty entries
-    errors = {
-        accreq_id: accreq_errors
-        for accreq_id, accreq_errors in errors.items()
-        if accreq_errors
-    }
 
     return create_handler_response(
         status=400 if errors else 200,
