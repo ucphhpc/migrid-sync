@@ -25,6 +25,8 @@
 
 """Template data handlers for account requests management."""
 
+from __future__ import annotations
+
 import os
 from enum import Enum
 from typing import Any

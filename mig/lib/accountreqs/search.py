@@ -25,6 +25,8 @@
 
 """Search account requests."""
 
+from __future__ import annotations
+
 from enum import Enum
 
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
@@ -97,7 +99,7 @@ def search_account_requests(
     accreq_repo: AccountRequestRepository,
     *,
     query: str | None = None,
-    state: AccountRequestState | None = None
+    state: AccountRequestState | None = None,
 ) -> list[AccountRequest]:
     """Search account requests matching the given query and of the given state.
 
