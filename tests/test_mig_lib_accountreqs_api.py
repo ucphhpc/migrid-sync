@@ -46,11 +46,17 @@ TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
 TEST_PEER_CONTACT_CLIENT_ID = (
-    "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/emailAddress="
-    + TEST_PEER_CONTACT_EMAIL
+    "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/"
+    "emailAddress=" + TEST_PEER_CONTACT_EMAIL
 )
-TEST_ADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=admin@example.com"
-TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
+TEST_ADMIN_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+    "emailAddress=admin@example.com"
+)
+TEST_NONADMIN_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+    "emailAddress=nonadmin@example.com"
+)
 
 
 test_account_request = AccountRequest(
