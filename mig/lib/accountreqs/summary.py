@@ -47,14 +47,14 @@ class AccountRequestsSummary:
 
 
 def account_requests_summary(
-    cfg: object,
+    configuration: object,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
 ) -> AccountRequestsSummary:
     """Fetch a summary of all account requests.
 
     Args:
-        cfg: The MiG server configuration.
+        configuration: The MiG server configuration.
         accreq_repo: The account request repository.
         user_repo: The user repository.
 
@@ -80,7 +80,7 @@ def account_requests_summary(
 
         # this account request is in the peer pending state
         peers_pending = list_peers_requested(
-            cfg, peer_contact.distinguished_name
+            configuration, peer_contact.distinguished_name
         )
         pending_peer_dns = [
             pending["distinguished_name"] for pending in peers_pending
@@ -91,7 +91,7 @@ def account_requests_summary(
 
         # this account request is in the peer accepted state
         if accreq.distinguished_name in list_peers_accepted(
-            cfg, peer_contact.distinguished_name
+            configuration, peer_contact.distinguished_name
         ):
             summary.peer_accepted += 1
             continue
