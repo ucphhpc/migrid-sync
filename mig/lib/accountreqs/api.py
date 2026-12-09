@@ -27,8 +27,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.forward import account_request_forward
 from mig.lib.accountreqs.permissions import check_account_requests_permit
@@ -40,11 +38,10 @@ from mig.lib.peers.storage import (
     add_pending_peers_to_client,
     list_peers_accepted,
     list_peers_requested,
-    remove_accepted_peers_from_client,
-    remove_pending_peers_from_client,
 )
 from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.shared.notification import Notifier
 
 
 def get_summary(
@@ -143,7 +140,11 @@ def post_reject(
     successes: list[str] = []
     for accreq_id in accreq_ids:
         accreq_errors = reject_account_request(
-            configuration, accreq_repo, user_repo, accreq_id
+            configuration,
+            accreq_repo,
+            user_repo,
+            accreq_id=accreq_id,
+            reason="",
         )
         if accreq_errors:
             errors[accreq_id] = accreq_errors
