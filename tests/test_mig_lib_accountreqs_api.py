@@ -59,13 +59,14 @@ TEST_NONADMIN_CLIENT_ID = (
     "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
     "emailAddress=nonadmin@example.com"
 )
+TEST_ACCOUNT_REQUEST_EMAIL = "external@example.com"
 
 
 test_account_request = AccountRequest(
     comment="A comment",
     country="DK",
     created=datetime(2020, 1, 1, 12, 0, 0),
-    email="external@example.com",
+    email=TEST_ACCOUNT_REQUEST_EMAIL,
     expire=datetime(2021, 1, 1, 12, 0, 0),
     full_name="Full Name",
     locality="NA",
@@ -316,7 +317,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         }
         self.assertEqual(actual, expected)
         self.assertTrue(
-            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+            self.fake_send_email.email_was_sent_to(TEST_ACCOUNT_REQUEST_EMAIL)
         )
 
     def test_removes_account_request(self) -> None:
@@ -340,7 +341,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         self.assertEqual(actual_response, expected_response)
         self.assertEqual(actual_read, expected_read)
         self.assertTrue(
-            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+            self.fake_send_email.email_was_sent_to(TEST_ACCOUNT_REQUEST_EMAIL)
         )
 
     def test_sends_expected_email_with_given_reason(self) -> None:
@@ -352,7 +353,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
-            reject_reason="Reason to reject."
+            reject_reason="Reason to reject.",
         )
         expected = {
             "status": 200,
