@@ -27,8 +27,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
 from mig.lib.accountreqs.reject import reject_account_request
@@ -38,11 +36,10 @@ from mig.lib.peers.storage import (
     add_pending_peers_to_client,
     list_peers_accepted,
     list_peers_requested,
-    remove_accepted_peers_from_client,
-    remove_pending_peers_from_client,
 )
 from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.shared.notification import Notifier
 
 
 def get_summary(
@@ -83,13 +80,15 @@ def get_summary(
         peers_pending = list_peers_requested(
             configuration, peer_contact.distinguished_name
         )
-        pending_peer_dns = [pending["distinguished_name"] for pending in peers_pending]  # type: ignore
+        pending_peer_dns = [
+            pending["distinguished_name"] for pending in peers_pending
+        ]
         if accreq.distinguished_name in pending_peer_dns:
             peer_pending += 1
             continue
 
         # this account request is in the peer accepted state
-        if accreq.distinguished_name in list_peers_accepted(  # type: ignore
+        if accreq.distinguished_name in list_peers_accepted(
             configuration, peer_contact.distinguished_name
         ):
             peer_accepted += 1
@@ -200,7 +199,11 @@ def post_reject(
     successes: list[str] = []
     for accreq_id in accreq_ids:
         accreq_errors = reject_account_request(
-            configuration, accreq_repo, user_repo, accreq_id
+            configuration,
+            accreq_repo,
+            user_repo,
+            accreq_id=accreq_id,
+            reason="",
         )
         if accreq_errors:
             errors[accreq_id] = accreq_errors

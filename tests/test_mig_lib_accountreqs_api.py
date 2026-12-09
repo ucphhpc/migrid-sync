@@ -44,7 +44,11 @@ TEST_SALT = "12345678"
 TEST_PASSWORD = "password"
 TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-TEST_PEER_CONTACT_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/emailAddress=peer@unit.organization.edu"
+TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
+TEST_PEER_CONTACT_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/emailAddress="
+    + TEST_PEER_CONTACT_EMAIL
+)
 TEST_ADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=admin@example.com"
 TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
 
@@ -86,6 +90,9 @@ class AccountRequestAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
             TEST_PEER_CONTACT_CLIENT_ID,
             TEST_NONADMIN_CLIENT_ID,
         )
+        self.fake_send_email = self.configuration.context_get(
+            "notifier"
+        ).send_email
 
     def assert_account_request_wsgi_request(
         self, type: str, operation: str, mig_user_dn: str, **request_args: Any
@@ -260,6 +267,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_not_found_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
+        # add an account request, so the "database" is not empty
         _ = accreq_repo.save(accreq_reject)
 
         nonexisting_accreq_id = "tmp1234abcd"
@@ -299,6 +307,9 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             "data": {"errors": {}, "successes": [accreq_id]},
         }
         self.assertEqual(actual, expected)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+        )
 
     def test_removes_account_request(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
@@ -320,8 +331,11 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         expected_read = []
         self.assertEqual(actual_response, expected_response)
         self.assertEqual(actual_read, expected_read)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+        )
 
-    def test_removes_pending_peer_from_peer_contact(self) -> None:
+    def test_does_not_remove_pending_peer_from_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
@@ -345,18 +359,24 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             "error": None,
             "data": {"errors": {}, "successes": [accreq_id]},
         }
-        expected_requested = []
+        expected_requested = [accreq_reject.to_dict()]
         self.assertEqual(actual_response, expected_response)
         self.assertEqual(actual_requested, expected_requested)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+        )
 
-    def test_removes_accepted_peer_from_peer_contact(self) -> None:
+    def test_does_not_remove_accepted_peer_from_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
+        added_accepted = {
+            accreq_reject.distinguished_name: accreq_reject.to_dict()
+        }
         add_accepted_peers_to_client(
             self.configuration,
             TEST_PEER_CONTACT_CLIENT_ID,
-            {accreq_reject.distinguished_name: accreq_reject.to_dict()},
+            added_accepted,
         )
 
         actual_response = self.assert_account_request_wsgi_post(
@@ -368,7 +388,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             self.configuration, TEST_PEER_CONTACT_CLIENT_ID
         )
 
-        expected_accepted = {}
+        expected_accepted = added_accepted
         expected_response = {
             "status": 200,
             "error": None,
@@ -379,6 +399,9 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         }
         self.assertEqual(actual_response, expected_response)
         self.assertEqual(actual_accepted, expected_accepted)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+        )
 
     def test_invalid_account_requests_id_gets_rejected(self) -> None:
         actual = self.assert_account_request_wsgi_post(
