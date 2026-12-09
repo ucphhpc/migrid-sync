@@ -720,7 +720,7 @@ change."""
                         not isinstance(val, basestring) and \
                         isinstance(val, list):
                     val_list = updated_user.get(key, [])
-                    val_list += [i for i in val if not i in val_list]
+                    val_list += [i for i in val if i not in val_list]
                     updated_user[key] = val_list
                 elif val:
                     updated_user[key] = val
@@ -741,7 +741,7 @@ change."""
     short_id = user.get('short_id', '')
     # For cert users short_id is the full DN so we should ignore then
     if short_id and short_id != client_id and short_id.find(' ') == -1 and \
-            not short_id in openid_names:
+            short_id not in openid_names:
         openid_names.append(short_id)
     add_names = []
 
@@ -1296,7 +1296,7 @@ def fix_vgrid_sharelinks(conf_path, db_path, verbose=False, force=False):
             else:
                 links_dict = {}
 
-            if not share_id in links_dict:
+            if share_id not in links_dict:
                 user_path = os.readlink(sharelink_path)
                 if verbose:
                     print('Handle missing vgrid %s sharelink %s to %s (%s)' %
@@ -2609,7 +2609,7 @@ def _user_general_notify(user_id, targets, conf_path, db_path,
             user_fields[field] = user_dict.get(field, None)
 
     for (proto, address_list) in targets.items():
-        if not proto in configuration.notify_protocols + ['email']:
+        if proto not in configuration.notify_protocols + ['email']:
             errors.append('unsupported protocol: %s' % proto)
             continue
         for address in address_list:
