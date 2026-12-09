@@ -29,15 +29,24 @@ from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.shared.notification import Notifier, send_email
 
-REJECT_EMAIL_SUBJECT = (
-    "Peer '{full_name} <{email}>'  was rejected by an administrator"
-)
-REJECT_EMAIL_MESSAGE = """Dear {peers_full_name}
+REJECT_EMAIL_SUBJECT = "Account request was rejected by an administrator"
+REJECT_EMAIL_MESSAGE = """Dear {full_name}
 
-The peer '{full_name} <{email}>' that had you listed as a peer contact was
-rejected, meaning that the underlying account request was removed.
+An account request created with this e-mail address was rejected.
 
-The reason given was:
+Rejected account request information:
+  ID: {accreq_id}
+  Created: {created}
+  Full name: {full_name}
+  E-mail: {email}
+  Organization: {organization}
+  Organizational unit: {organizational_unit}
+  Country: {country}
+  State: {state}
+  Locality: {locality}
+  Peer contact: {peers_full_name} <{peers_email}>
+
+The reason for the rejection was:
 {reason}
 """
 
@@ -53,9 +62,11 @@ def reject_account_request(
     """Reject the given account request.
 
     Args:
+        configuration: The MiG server configuration.
         accreq_repo: The account request repository.
         user_repo: The user repository.
         accreq_id: The account request ID of the account request to reject.
+        reason: The reason for rejecting the account request.
 
     Returns:
         A list of errors that occurred during the rejection.
@@ -74,18 +85,28 @@ def reject_account_request(
         # TODO: handle more peer contacts
         peer_contact = peer_contacts[0]
 
-        email_subject = REJECT_EMAIL_SUBJECT.format(
-            full_name=accreq.full_name, email=accreq.email
-        )
+        email_subject = REJECT_EMAIL_SUBJECT.format()
         email_message = REJECT_EMAIL_MESSAGE.format(
-            peers_full_name=accreq.peers_full_name,
+            accreq_id=accreq_id,
+            created=(
+                accreq.created.strftime("%Y-%m-%d %H:%M:%S")
+                if accreq.created
+                else ""
+            ),
             full_name=accreq.full_name,
             email=accreq.email,
+            peers_full_name=accreq.peers_full_name,
+            peers_email=accreq.peers_email,
+            organization=accreq.organization,
+            organizational_unit=accreq.organizational_unit,
+            country=accreq.country,
+            state=accreq.state,
+            locality=accreq.locality,
             reason=reason,
         )
         if not send_email(
             configuration,
-            recipients=peer_contact.email,
+            recipients=accreq.email,
             subject=email_subject,
             message=email_message,
         ):
