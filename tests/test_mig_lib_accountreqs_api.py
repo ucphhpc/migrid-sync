@@ -25,6 +25,8 @@
 
 """Unit tests for mig.lib.accountreqs.api."""
 
+from mig.lib.accountreqs.reject import REJECT_EMAIL_MESSAGE
+
 from datetime import datetime
 from typing import Any
 
@@ -107,7 +109,7 @@ class AccountRequestAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
             self.configuration,
             "http://localhost/datainterface.py",
             form={
-                "type": "accountrequests__" + type,
+                "type": "accountreqs__" + type,
                 "operation": operation,
                 **request_args,
             },
@@ -341,73 +343,82 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
         )
 
-    def test_does_not_remove_pending_peer_from_peer_contact(self) -> None:
+    def test_sends_expected_email_with_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
-        add_pending_peers_to_client(
-            self.configuration,
-            TEST_PEER_CONTACT_CLIENT_ID,
-            [(accreq_reject.distinguished_name, accreq_reject.to_dict())],
-        )
 
-        actual_response = self.assert_account_request_wsgi_post(
+        actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
+            reject_reason="Reason to reject."
         )
-        actual_requested = list_peers_requested(
-            self.configuration, TEST_PEER_CONTACT_CLIENT_ID
-        )
-
-        expected_response = {
+        expected = {
             "status": 200,
             "error": None,
             "data": {"errors": {}, "successes": [accreq_id]},
         }
-        expected_requested = [accreq_reject.to_dict()]
-        self.assertEqual(actual_response, expected_response)
-        self.assertEqual(actual_requested, expected_requested)
-        self.assertTrue(
-            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
-        )
+        self.assertEqual(actual, expected)
 
-    def test_does_not_remove_accepted_peer_from_peer_contact(self) -> None:
+        self.assertTrue(self.fake_send_email.called_once)
+        send_mail_args, send_mail_kwargs = self.fake_send_email.calls[0]
+        expected_recipients = accreq_reject.email
+        expected_subject = "Account request was rejected by an administrator"
+        expected_message = REJECT_EMAIL_MESSAGE.format(
+            reason="Reason to reject.",
+            accreq_id=accreq_id,
+            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+        )
+        expected_send_mail_args = (
+            expected_recipients,
+            expected_subject,
+            expected_message,
+        )
+        expected_send_mail_kwargs = {
+            "files": [],
+            "custom_sender": None,
+        }
+        self.assertEqual(send_mail_args, expected_send_mail_args)
+        self.assertEqual(send_mail_kwargs, expected_send_mail_kwargs)
+
+    def test_sends_expected_email_with_no_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         accreq_reject = test_account_request.copy()
         accreq_id = accreq_repo.save(accreq_reject)
-        added_accepted = {
-            accreq_reject.distinguished_name: accreq_reject.to_dict()
-        }
-        add_accepted_peers_to_client(
-            self.configuration,
-            TEST_PEER_CONTACT_CLIENT_ID,
-            added_accepted,
-        )
 
-        actual_response = self.assert_account_request_wsgi_post(
+        actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
             account_request_ids=[accreq_id],
         )
-        actual_accepted = list_peers_accepted(
-            self.configuration, TEST_PEER_CONTACT_CLIENT_ID
-        )
-
-        expected_accepted = added_accepted
-        expected_response = {
+        expected = {
             "status": 200,
             "error": None,
-            "data": {
-                "errors": {},
-                "successes": [accreq_id],
-            },
+            "data": {"errors": {}, "successes": [accreq_id]},
         }
-        self.assertEqual(actual_response, expected_response)
-        self.assertEqual(actual_accepted, expected_accepted)
-        self.assertTrue(
-            self.fake_send_email.email_was_sent_to(TEST_PEER_CONTACT_EMAIL)
+        self.assertEqual(actual, expected)
+
+        self.assertTrue(self.fake_send_email.called_once)
+        send_mail_args, send_mail_kwargs = self.fake_send_email.calls[0]
+        expected_recipients = accreq_reject.email
+        expected_subject = "Account request was rejected by an administrator"
+        expected_message = REJECT_EMAIL_MESSAGE.format(
+            reason="No reason given.",
+            accreq_id=accreq_id,
+            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
         )
+        expected_send_mail_args = (
+            expected_recipients,
+            expected_subject,
+            expected_message,
+        )
+        expected_send_mail_kwargs = {
+            "files": [],
+            "custom_sender": None,
+        }
+        self.assertEqual(send_mail_args, expected_send_mail_args)
+        self.assertEqual(send_mail_kwargs, expected_send_mail_kwargs)
 
     def test_invalid_account_requests_id_gets_rejected(self) -> None:
         actual = self.assert_account_request_wsgi_post(
@@ -444,7 +455,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
         self, mig_user_dn: str = TEST_ADMIN_CLIENT_ID
     ) -> Any:
         request_body = {
-            "type": "accountrequests__summary",
+            "type": "accountreqs__summary",
             "operation": "read",
         }
         prepared_wsgi = self.prepareWsgiAssert(

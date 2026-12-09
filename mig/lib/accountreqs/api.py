@@ -27,6 +27,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
 from mig.lib.accountreqs.reject import reject_account_request
@@ -37,7 +39,7 @@ from mig.lib.peers.storage import (
     list_peers_accepted,
     list_peers_requested,
 )
-from mig.lib.reqinfo import RequestInfo
+from mig.lib.reqinfo import RequestInfo, unlistify
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.shared.notification import Notifier
 
@@ -170,6 +172,18 @@ def post_forward(
     )
 
 
+def post_reject_normalize_inputs(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Normalize inputs: POST /accountreqs/reject
+    """
+    args = dict(request_data)
+    if "reject_reason" in args:
+        args["reject_reason"] = unlistify(args["reject_reason"])
+    return args
+
+
 def post_reject(
     configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
@@ -195,6 +209,10 @@ def post_reject(
             400, error="invalid account request id(s) given"
         )
 
+    reject_reason = (
+        request_info.arg_value("reject_reason", str) or "No reason given."
+    )
+
     errors: dict[str, list[str]] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
@@ -203,7 +221,7 @@ def post_reject(
             accreq_repo,
             user_repo,
             accreq_id=accreq_id,
-            reason="",
+            reason=reject_reason,
         )
         if accreq_errors:
             errors[accreq_id] = accreq_errors
@@ -219,11 +237,15 @@ def post_reject(
 
 
 HANDLERS_BY_PACKAGE = {
-    "accountrequests": {
+    "accountreqs": {
         "GET /summary": get_summary,
         "POST /forward": post_forward,
         "POST /reject": post_reject,
     },
 }
 
-NORMALIZE_INPUTS_BY_PACKAGE = {"account_requests": {}}
+NORMALIZE_INPUTS_BY_PACKAGE = {
+    "accountreqs": {
+        "POST /reject": post_reject_normalize_inputs,
+    },
+}
