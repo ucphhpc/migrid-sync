@@ -30,8 +30,8 @@ from mig.lib.peers.storage import add_pending_peers_to_client
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
-def forward_account_request(
-    cfg,
+def account_request_forward(
+    configuration,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
     accreq_id: str,
@@ -40,7 +40,7 @@ def forward_account_request(
     return an error message.
 
     Args:
-        cfg: The MiG server configuration.
+        configuration: The MiG server configuration.
         accreq_repo: The account request repository.
         user_repo: The user repository.
         accreq_id: The account request ID of the account request to forward.
@@ -61,7 +61,7 @@ def forward_account_request(
     peer_contact = peer_contacts[0]
 
     if not add_pending_peers_to_client(
-        cfg,
+        configuration,
         peer_contact.distinguished_name,
         [(accreq.distinguished_name, accreq.to_dict())],
     ):

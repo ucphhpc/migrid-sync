@@ -30,7 +30,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from mig.lib.accountreqs import AccountRequestRepository
-from mig.lib.accountreqs.forward import forward_account_request
+from mig.lib.accountreqs.forward import account_request_forward
 from mig.lib.accountreqs.permissions import check_account_requests_permit
 from mig.lib.accountreqs.reject import reject_account_request
 from mig.lib.accountreqs.summary import account_requests_summary
@@ -95,7 +95,7 @@ def post_forward(
     errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq_error = forward_account_request(
+        accreq_error = account_request_forward(
             configuration, accreq_repo, user_repo, accreq_id
         )
         if accreq_error:
