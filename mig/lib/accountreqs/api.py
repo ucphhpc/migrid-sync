@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # api - API route handlers for account request management
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -28,8 +27,11 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
+from mig.lib.accountreqs.reject import reject_account_request
 from mig.lib.accountreqs.validation import validate_account_request_ids
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.peers.storage import (
@@ -37,7 +39,7 @@ from mig.lib.peers.storage import (
     list_peers_accepted,
     list_peers_requested,
 )
-from mig.lib.reqinfo import RequestInfo
+from mig.lib.reqinfo import RequestInfo, unlistify
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
@@ -79,13 +81,15 @@ def get_summary(
         peers_pending = list_peers_requested(
             configuration, peer_contact.distinguished_name
         )
-        pending_peer_dns = [pending["distinguished_name"] for pending in peers_pending]  # type: ignore
+        pending_peer_dns = [
+            pending["distinguished_name"] for pending in peers_pending
+        ]
         if accreq.distinguished_name in pending_peer_dns:
             peer_pending += 1
             continue
 
         # this account request is in the peer accepted state
-        if accreq.distinguished_name in list_peers_accepted(  # type: ignore
+        if accreq.distinguished_name in list_peers_accepted(
             configuration, peer_contact.distinguished_name
         ):
             peer_accepted += 1
@@ -157,7 +161,7 @@ def post_forward(
         successes.append(accreq_id)
 
     return create_handler_response(
-        400 if errors else 200,
+        status=400 if errors else 200,
         error=(
             "one or more errors occurred forwarding account requests, see "
             "data->errors"
@@ -167,11 +171,80 @@ def post_forward(
     )
 
 
+def post_reject_normalize_inputs(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Normalize inputs: POST /accountreqs/reject
+    """
+    args = dict(request_data)
+    if "reject_reason" in args:
+        args["reject_reason"] = unlistify(args["reject_reason"])
+    return args
+
+
+def post_reject(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """
+    Request handler: POST /accountreqs/reject
+    """
+    if not check_account_requests_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    # TODO: dependency injection
+    accreq_repo = AccountRequestRepository(configuration)
+    user_repo = UserRepository(configuration)
+
+    accreq_ids = request_info.arg_value("account_request_ids", list)
+    if not accreq_ids:
+        return create_handler_response(
+            400, error="no account request ids given"
+        )
+    elif not validate_account_request_ids(accreq_ids):
+        return create_handler_response(
+            400, error="invalid account request id(s) given"
+        )
+
+    reject_reason = (
+        request_info.arg_value("reject_reason", str) or "No reason given."
+    )
+
+    errors: dict[str, list[str]] = {}
+    successes: list[str] = []
+    for accreq_id in accreq_ids:
+        accreq_errors = reject_account_request(
+            configuration,
+            accreq_repo,
+            user_repo,
+            accreq_id=accreq_id,
+            reason=reject_reason,
+        )
+        if accreq_errors:
+            errors[accreq_id] = accreq_errors
+        else:
+            successes.append(accreq_id)
+
+    return create_handler_response(
+        status=400 if errors else 200,
+        error="one or more errors occurred rejecting account requests",
+        errors=errors,
+        successes=successes,
+    )
+
+
 HANDLERS_BY_PACKAGE = {
-    "accountrequests": {
+    "accountreqs": {
         "GET /summary": get_summary,
         "POST /forward": post_forward,
+        "POST /reject": post_reject,
     },
 }
 
-NORMALIZE_INPUTS_BY_PACKAGE = {"account_requests": {}}
+NORMALIZE_INPUTS_BY_PACKAGE = {
+    "accountreqs": {
+        "POST /reject": post_reject_normalize_inputs,
+    },
+}
