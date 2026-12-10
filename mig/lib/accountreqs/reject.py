@@ -42,7 +42,6 @@ An account request created with this e-mail address was rejected.
 
 Rejected account request information:
   ID: {accreq_id}
-  Created: {created}
   Full name: {full_name}
   E-mail: {email}
   Organization: {organization}
@@ -159,11 +158,6 @@ def _format_reject_email(
     )
     email_message = REJECT_EMAIL_MESSAGE.format(
         accreq_id=accreq_id,
-        created=(
-            accreq.created.strftime("%Y-%m-%d %H:%M:%S")
-            if accreq.created
-            else ""
-        ),
         full_name=accreq.full_name,
         email=accreq.email,
         peers_full_name=accreq.peers_full_name,
