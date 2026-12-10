@@ -33,7 +33,7 @@ from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.accountreqs.templates import (
     _account_request_template_item,
     _user_template_item,
-    template_data_handler_get_accountreqs,
+    template_data_handler_get_accountreqs_table,
     template_data_handler_get_accountreqs_view,
     template_data_handler_get_users,
     template_data_handler_get_users_view,
@@ -97,6 +97,7 @@ def test_user(*, email: str = "external@example.com") -> User:
         peers_email="peer@unit.organization.edu",
         peers_full_name="Peer Contact Full Name",
         state="NA",
+        roles=[],
     )
 
 
@@ -142,7 +143,7 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         accreq_1_id = accreq_repo.save(accreq_1)
         accreq_2_id = accreq_repo.save(accreq_2)
 
-        actual_resp, actual_data = template_data_handler_get_accountreqs(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
             self.configuration, self.request_info("/accountreqs/")
         )
 
@@ -183,7 +184,7 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
             [(pending.distinguished_name, pending.to_dict())],
         )
 
-        actual_resp, actual_data = template_data_handler_get_accountreqs(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
             self.configuration,
             self.request_info(
                 "/accountreqs/", state="requested", query="foobarbaz"
@@ -204,7 +205,7 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_data, expected_data)
 
     def test_nonadmin_returns_permission_denied(self):
-        actual_resp, actual_data = template_data_handler_get_accountreqs(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
             self.configuration,
             self.request_info(
                 "/accountreqs/",
