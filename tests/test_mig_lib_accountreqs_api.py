@@ -48,7 +48,6 @@ TEST_ADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddr
 TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
 
 
-
 def test_account_request() -> AccountRequest:
     return AccountRequest(
         comment="A comment",

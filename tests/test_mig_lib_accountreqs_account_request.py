@@ -36,6 +36,7 @@ TEST_PASSWORD = "password"
 TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
+
 def test_account_request() -> AccountRequest:
     return AccountRequest(
         comment="A comment",
