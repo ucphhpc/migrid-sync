@@ -118,7 +118,7 @@ def post_forward(
     accreq_repo = AccountRequestRepository(configuration)
     user_repo = UserRepository(configuration)
 
-    accreq_ids = request_info.arg_value("account_request_ids", list)
+    accreq_ids = request_info.arg_value("accreq_ids", list)
     if not accreq_ids:
         return create_handler_response(
             400, error="no account request ids given"

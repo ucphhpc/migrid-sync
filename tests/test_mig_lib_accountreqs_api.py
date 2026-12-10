@@ -96,7 +96,7 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
         request_body = {
             "type": "accountrequests__forward",
             "operation": "create",
-            "account_request_ids": accreq_ids,
+            "accreq_ids": accreq_ids,
         }
         prepared_wsgi = self.prepareWsgiAssert(
             self.configuration,
