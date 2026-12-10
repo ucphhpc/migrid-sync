@@ -432,6 +432,107 @@ class TestMain(MigTestCase):
         self.assertEqual(expected, actual)
 
     @redirect_stdout_to_devnull
+    def test_selects_expected_files(self) -> None:
+        initial = {
+            "lib": {
+                "pattern_file1.py": "# selected file 1 module body",
+                "file2.py": "# nonselected file 2 module body",
+            },
+            "shared": {
+                "file3.py": "# nonselected file 3 module body",
+                "pattern_file4.py": "# selected file 4 module body",
+            },
+            "server": {
+                "pattern_file5.py": "# nonselected file 5 module body",
+            },
+        }
+        write_tree(self.target_dir, initial)
+
+        main(
+            [
+                addheader_file,
+                "--select",
+                ".*/(lib|shared)/pattern_.*.py",
+                self.target_dir,
+            ]
+        )
+
+        actual = read_tree(self.target_dir)
+        expected = {
+            "lib": {
+                "pattern_file1.py": add_header(
+                    "pattern_file1", "# selected file 1 module body"
+                ),
+                "pattern_file1.py.unlicensed": "# selected file 1 module body",
+                "file2.py": "# nonselected file 2 module body",
+            },
+            "shared": {
+                "file3.py": "# nonselected file 3 module body",
+                "pattern_file4.py": add_header(
+                    "pattern_file4", "# selected file 4 module body"
+                ),
+                "pattern_file4.py.unlicensed": "# selected file 4 module body",
+            },
+            "server": {
+                "pattern_file5.py": "# nonselected file 5 module body",
+            },
+        }
+        assert expected == actual
+        self.assertEqual(expected, actual)
+
+    @redirect_stdout_to_devnull
+    def test_ignores_expected_files(self) -> None:
+        initial = {
+            "lib": {
+                "file1.py": "# nonignored file 1 module body",
+                "pattern_file2.py": "# ignored file 2 module body",
+            },
+            "shared": {
+                "pattern_file3.py": "# ignored file 3 module body",
+                "file4.py": "# nonignored file 4 module body",
+            },
+            "server": {
+                "pattern_file5.py": "# nonignored file 5 module body",
+            },
+        }
+        write_tree(self.target_dir, initial)
+
+        main(
+            [
+                addheader_file,
+                "--ignore",
+                ".*/(lib|shared)/pattern_.*.py",
+                self.target_dir,
+            ]
+        )
+
+        actual = read_tree(self.target_dir)
+        expected = {
+            "lib": {
+                "file1.py.unlicensed": "# nonignored file 1 module body",
+                "file1.py": add_header(
+                    "file1", "# nonignored file 1 module body"
+                ),
+                "pattern_file2.py": "# ignored file 2 module body",
+            },
+            "shared": {
+                "pattern_file3.py": "# ignored file 3 module body",
+                "file4.py": add_header(
+                    "file4", "# nonignored file 4 module body"
+                ),
+                "file4.py.unlicensed": "# nonignored file 4 module body",
+            },
+            "server": {
+                "pattern_file5.py": add_header(
+                    "pattern_file5", "# nonignored file 5 module body"
+                ),
+                "pattern_file5.py.unlicensed": "# nonignored file 5 module body",
+            },
+        }
+        assert expected == actual
+        self.assertEqual(expected, actual)
+
+    @redirect_stdout_to_devnull
     def test_adds_header_to_file_with_format_string_in_module_body(
         self,
     ) -> None:
@@ -472,8 +573,7 @@ class TestMain(MigTestCase):
             },
         )
 
-        environ = {"ADDHEADER_FORCE_UPDATE": "True"}
-        main([addheader_file, self.target_dir], environ)
+        main([addheader_file, "--force", self.target_dir])
 
         actual_content = read_file(self.target_dir, fname)
         expected_content = FILE_WITH_HEADER_CONTENT % {
@@ -503,7 +603,7 @@ class TestMain(MigTestCase):
         os.chmod(file_path, os.stat(file_path).st_mode | stat.S_IEXEC)
 
         environ = {"ADDHEADER_FORCE_UPDATE": "True"}
-        main([addheader_file, self.target_dir], environ)
+        main([addheader_file, "--force", self.target_dir])
 
         actual_content = read_file(self.target_dir, fname)
         expected_content = HEADER_SHEBANG_LINE + FILE_WITH_HEADER_CONTENT % {
@@ -532,8 +632,7 @@ class TestMain(MigTestCase):
         file_path = os.path.join(self.target_dir, fname)
         os.chmod(file_path, os.stat(file_path).st_mode | stat.S_IEXEC)
 
-        environ = {"ADDHEADER_FORCE_UPDATE": "True"}
-        main([addheader_file, self.target_dir], environ)
+        main([addheader_file, "--force", self.target_dir])
 
         actual_content = read_file(self.target_dir, fname)
         expected_content = (
