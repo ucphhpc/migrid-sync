@@ -51,7 +51,6 @@ TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailA
 test_account_request = AccountRequest(
     comment="A comment",
     country="DK",
-    created=datetime(2020, 1, 1, 12, 0, 0),
     email="external@example.com",
     expire=datetime(2021, 1, 1, 12, 0, 0),
     full_name="Full Name",
@@ -59,7 +58,6 @@ test_account_request = AccountRequest(
     openid_names=[],
     organization="Organization",
     organizational_unit="Unit",
-    path="",
     password=TEST_PASSWORD_SCRAMBLE,
     password_hash=TEST_PASSWORD_HASH,
     peers_email="peer@unit.organization.edu",
