@@ -28,7 +28,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -59,6 +59,7 @@ class User:
     state: str
     gdp: str | None = None
     unique_id: str | None = None
+    roles: list[str] = field(default_factory=list)
 
     @property
     def distinguished_name(self) -> str:
@@ -108,6 +109,7 @@ class User:
             "peers_full_name": self.peers_full_name,
             "state": self.state,
             "path": self.path,
+            "role": " ".join(self.roles),
         }
 
         if self.unique_id:
@@ -151,6 +153,7 @@ class User:
                 state=data.get("state", ""),
                 gdp=data.get(gdp_distinguished_field),
                 unique_id=data.get("unique_id"),
+                roles=data.get("role", "").split(),
             )
         except Exception as err:
             log.warning(
