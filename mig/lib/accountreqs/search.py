@@ -45,7 +45,7 @@ class AccountRequestState(Enum):
 
 
 def _find_account_request_state(
-    cfg: object,
+    configuration: object,
     user_repo: UserRepository,
     all_users: list[User],
     accreq: AccountRequest,
@@ -61,7 +61,7 @@ def _find_account_request_state(
 
     # TODO: handle multiple peer contacts
     pending_peers = list_peers_requested(
-        cfg, peer_contacts[0].distinguished_name
+        configuration, peer_contacts[0].distinguished_name
     )
     if any(
         accreq.distinguished_name == penpeer["distinguished_name"]
@@ -71,7 +71,7 @@ def _find_account_request_state(
 
     # TODO: handle multiple peer contacts
     accepted_peers = list_peers_accepted(
-        cfg, peer_contacts[0].distinguished_name
+        configuration, peer_contacts[0].distinguished_name
     )
     if any(
         accreq.distinguished_name == accpeer_dn for accpeer_dn in accepted_peers
@@ -97,7 +97,7 @@ def _match_query_with_account_request(
 
 
 def search_account_requests(
-    cfg: object,
+    configuration: object,
     user_repo: UserRepository,
     accreq_repo: AccountRequestRepository,
     *,
@@ -107,7 +107,7 @@ def search_account_requests(
     """Search account requests matching the given query and of the given state.
 
     Args:
-        cfg: The MiG server configuration.
+        configuration: The MiG server configuration.
         user_repo: The user repositoriy.
         accreq_repo: The account request repository.
         query: A query string to match all stringified fields of the account
@@ -128,7 +128,7 @@ def search_account_requests(
 
         if state:
             accreq_state = _find_account_request_state(
-                cfg, user_repo, all_users, accreq
+                configuration, user_repo, all_users, accreq
             )
             if accreq_state != state:
                 continue
