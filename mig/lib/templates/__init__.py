@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # --- BEGIN_HEADER ---
 #
@@ -44,6 +43,7 @@ from jinja2 import meta as jinja2_meta
 from jinja2 import select_autoescape
 
 from mig.lib.modulehelpers import import_module
+from mig.lib.templates.filters import add_custom_filters_to_environment
 
 
 def _expand_base_packages(base_packages):
@@ -125,6 +125,7 @@ class TemplateStore:
             ),
             autoescape=select_autoescape(),
         )
+        add_custom_filters_to_environment(template_env)
         self._template_env_by_package[package_name] = template_env
         return template_env
 
