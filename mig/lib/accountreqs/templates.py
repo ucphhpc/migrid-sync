@@ -84,6 +84,7 @@ USER_TEMPLATE_FIELDS = [
     "organization",
     "organization_unit",
     "state",
+    "role",
 ]
 
 
