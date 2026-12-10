@@ -1242,7 +1242,6 @@ def fix_user_sharelinks(old_id, client_id, conf_path, db_path,
         if verbose:
             print('Could not load sharelinks: %s' % sharelinks)
 
-# add a dummy change to this file
 
 def fix_vgrid_sharelinks(conf_path, db_path, verbose=False, force=False):
     """Update vgrid sharelinks to include any missing ones due to the bug fixed
