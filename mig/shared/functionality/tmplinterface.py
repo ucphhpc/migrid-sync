@@ -1,5 +1,3 @@
-#!/usr/bin/python
-# -*- coding: utf-8 -*-
 #
 # --- BEGIN_HEADER ---
 #
@@ -322,9 +320,8 @@ def _main(
         # Currently the template_data_handler and the underlying validation logic
         # can throw many types of exceptions. For now we capture them all silently
         # until we can for starters move up the input validation handling.
-        logger.error(
-            "An exception occured in tmplinterface while processing the template data handler %s"
-            % exc
+        logger.exception(
+            "An exception occured in tmplinterface while processing the template data handler"
         )
 
     if template_data_exit_resp is None:
