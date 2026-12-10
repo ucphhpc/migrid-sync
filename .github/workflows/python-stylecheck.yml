@@ -60,8 +60,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  ruff:
-    name: Annotate with ruff linting results
+  annotate:
+    name: Annotate with ruff, ty, and vulture results
     runs-on: ubuntu-latest
     steps:
       - name: Check out source repository
@@ -78,59 +78,19 @@ jobs:
         name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff
+          pip install ruff ty vulture
           pip install -r requirements.txt -r recommended.txt
-      # Update output format to enable automatic inline annotations.
+      # Use --output-format=github to enable automatic inline annotations.
       - if: ${{ env.CHANGED_PY_FILES }}
         name: Run Ruff
         run: ruff check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
-  ty:
-    name: Annotate with ty (type checking) results
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # This is necessary to get the commits
-      - name: Set up latest stable python 3.x
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - name: Determine changed Python files
-        uses: ./.github/actions/changed-py-files
-      - if: ${{ env.CHANGED_PY_FILES }}
-        name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install ty
-          pip install -r requirements.txt -r recommended.txt
-      # Update output format to enable automatic inline annotations.
+      # Use --output-format=github to enable automatic inline annotations.
       - if: ${{ env.CHANGED_PY_FILES }}
         name: Run ty
         run: ty check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
-  vulture:
-    name: Annotate with vulture (dead code detection) results
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0  # This is necessary to get the commits
-      - name: Set up latest stable python 3.x
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - name: Determine changed Python files
-        uses: ./.github/actions/changed-py-files
+      # Use ::add-matcher:: directive to annotate vulture results
       - if: ${{ env.CHANGED_PY_FILES }}
-        name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install vulture
-          pip install -r requirements.txt -r recommended.txt
-      # Update output format to enable automatic inline annotations.
-      - if: ${{ env.CHANGED_PY_FILES }}
-        name: Run ty
+        name: Run vulture
         run: |
           echo "::add-matcher::.github/matchers/vulture.json"
           vulture ${{ env.CHANGED_PY_FILES }} || exit 0
