@@ -247,6 +247,15 @@ def normalize_inputs_get_accountreqs_table(
     return unlistify_dict(dict(request_data))
 
 
+def normalize_inputs_get_accountreqs_view(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Convert MiG style wrapped request data to a standard data structure.
+    """
+    return unlistify_dict(dict(request_data))
+
+
 def normalize_inputs_get_accountreqs_users_view(
     request_data: dict[str, Any],
 ) -> dict[str, Any]:
@@ -271,6 +280,7 @@ NORMALIZE_INPUTS_BY_PACKAGE = {
     "migux.apps.accountreqs": {
         "GET /csrf_tokens": convert_csrf_tokens_request_data,
         "GET /table": normalize_inputs_get_accountreqs_table,
+        "GET /view": normalize_inputs_get_accountreqs_view,
         "GET /users/view": normalize_inputs_get_accountreqs_users_view,
     }
 }
