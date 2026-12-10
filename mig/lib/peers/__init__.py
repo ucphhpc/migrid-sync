@@ -23,4 +23,3 @@
 #
 # --- END_HEADER ---
 #
-# making a change in a file missing a docstring:)
