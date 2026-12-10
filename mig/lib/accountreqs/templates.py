@@ -48,7 +48,7 @@ from mig.lib.csrf.templates import (
     data_handler_csrf_tokens,
 )
 from mig.lib.peers.storage import list_peers_accepted, list_peers_requested
-from mig.lib.reqinfo import RequestInfo
+from mig.lib.reqinfo import RequestInfo, unlistify_dict
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
 from mig.shared.safeinput import valid_distinguished_name
@@ -112,7 +112,7 @@ def _user_template_item(user: User) -> dict[str, Any]:
     }
 
 
-def template_data_handler_get_accountreqs(
+def template_data_handler_get_accountreqs_table(
     configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """Handles data for the account requests template.
@@ -238,9 +238,27 @@ def template_data_handler_get_users_view(
     return create_handler_response(200, data=_user_template_item(user))
 
 
+def normalize_inputs_get_accountreqs_table(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Convert MiG style wrapped request data to a standard data structure.
+    """
+    return unlistify_dict(dict(request_data))
+
+
+def normalize_inputs_get_accountreqs_users_view(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Convert MiG style wrapped request data to a standard data structure.
+    """
+    return unlistify_dict(dict(request_data))
+
+
 TMPL_DATA_HANDLERS = {
     "migux.apps.accountreqs": {
-        "GET /": template_data_handler_get_accountreqs,
+        "GET /table": template_data_handler_get_accountreqs_table,
         "GET /view": template_data_handler_get_accountreqs_view,
         "GET /csrf_tokens": data_handler_csrf_tokens,
         "GET /users": template_data_handler_get_users,
@@ -252,5 +270,7 @@ TMPL_DATA_HANDLERS = {
 NORMALIZE_INPUTS_BY_PACKAGE = {
     "migux.apps.accountreqs": {
         "GET /csrf_tokens": convert_csrf_tokens_request_data,
+        "GET /table": normalize_inputs_get_accountreqs_table,
+        "GET /users/view": normalize_inputs_get_accountreqs_users_view,
     }
 }
