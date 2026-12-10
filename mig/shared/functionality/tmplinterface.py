@@ -244,10 +244,10 @@ def _main(
         )
     try:
         package_module = importlib.import_module(request_info.request_package)
-    except (ImportError, ModuleNotFoundError) as exc:
-        logger.error(
-            "failed to import the client specified tmplinterface request_package %s "
-            % exc
+    except (ImportError, ModuleNotFoundError):
+        logger.exception(
+            "failed to import the client specified tmplinterface "
+            "request_package"
         )
         return create_text_response(
             output_objects,
@@ -321,7 +321,8 @@ def _main(
         # can throw many types of exceptions. For now we capture them all silently
         # until we can for starters move up the input validation handling.
         logger.exception(
-            "An exception occured in tmplinterface while processing the template data handler"
+            "An exception occured in tmplinterface while processing the "
+            "template data handler"
         )
 
     if template_data_exit_resp is None:
