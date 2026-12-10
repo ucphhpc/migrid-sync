@@ -26,8 +26,9 @@
 
 """Jinja2 template filters."""
 
-from jinja2 import Environment
 from datetime import datetime
+
+from jinja2 import Environment
 
 
 def format_timestamp(
