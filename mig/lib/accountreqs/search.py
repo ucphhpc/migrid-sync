@@ -60,18 +60,18 @@ def _find_account_request_state(
         return AccountRequestState.INVALID_PEER_CONTACT
 
     # TODO: handle multiple peer contacts
-    pending = list_peers_requested(cfg, peer_contacts[0].distinguished_name)
+    pending_peers = list_peers_requested(cfg, peer_contacts[0].distinguished_name)
     if any(
         accreq.distinguished_name == penpeer["distinguished_name"]
-        for penpeer in pending
+        for penpeer in pending_peers
     ):
         return AccountRequestState.PENDING
 
     # TODO: handle multiple peer contacts
-    accepted = list_peers_accepted(cfg, peer_contacts[0].distinguished_name)
+    accepted_peers = list_peers_accepted(cfg, peer_contacts[0].distinguished_name)
     if any(
-        accreq.distinguished_name == accpeer["distinguished_name"]
-        for accpeer in accepted
+        accreq.distinguished_name == accpeer_dn
+        for accpeer_dn in accepted_peers
     ):
         return AccountRequestState.ACCEPTED
 
