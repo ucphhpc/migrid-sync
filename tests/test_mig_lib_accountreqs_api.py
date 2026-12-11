@@ -25,6 +25,8 @@
 
 """Unit tests for mig.lib.accountreqs.api."""
 
+from mig.lib.accountreqs.reject import REJECT_EMAIL_MESSAGE
+
 from datetime import datetime
 from typing import Any
 
@@ -32,6 +34,7 @@ from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     add_pending_peers_to_client,
+    list_peers_accepted,
     list_peers_requested,
 )
 from mig.shared.pwcrypto import make_hash, scramble_password
@@ -43,32 +46,44 @@ TEST_SALT = "12345678"
 TEST_PASSWORD = "password"
 TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-TEST_PEER_CONTACT_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/emailAddress=peer@unit.organization.edu"
-TEST_ADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=admin@example.com"
-TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
-
-
-test_account_request = AccountRequest(
-    comment="A comment",
-    country="DK",
-    created=datetime(2020, 1, 1, 12, 0, 0),
-    email="external@example.com",
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="NA",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    path="",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email="peer@unit.organization.edu",
-    peers_full_name="Peer Contact Full Name",
-    state="NA",
+TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
+TEST_PEER_CONTACT_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/"
+    "emailAddress=" + TEST_PEER_CONTACT_EMAIL
 )
+TEST_ADMIN_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+    "emailAddress=admin@example.com"
+)
+TEST_NONADMIN_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+    "emailAddress=nonadmin@example.com"
+)
+TEST_ACCOUNT_REQUEST_EMAIL = "external@example.com"
 
 
-class AccountRequestAPITestCase(MigTestCase, UserAssertMixin):
+def test_account_request() -> AccountRequest:
+    return AccountRequest(
+        comment="A comment",
+        country="DK",
+        created=datetime(2020, 1, 1, 12, 0, 0),
+        email="external@example.com",
+        expire=datetime(2021, 1, 1, 12, 0, 0),
+        full_name="Full Name",
+        locality="NA",
+        openid_names=[],
+        organization="Organization",
+        organizational_unit="Unit",
+        path="",
+        password=TEST_PASSWORD_SCRAMBLE,
+        password_hash=TEST_PASSWORD_HASH,
+        peers_email="peer@unit.organization.edu",
+        peers_full_name="Peer Contact Full Name",
+        state="NA",
+    )
+
+
+class AccountRequestAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
     """Common logic for account request API test cases."""
 
     def _provide_configuration(self):
@@ -85,31 +100,46 @@ class AccountRequestAPITestCase(MigTestCase, UserAssertMixin):
             TEST_PEER_CONTACT_CLIENT_ID,
             TEST_NONADMIN_CLIENT_ID,
         )
+        self.fake_send_email = self.configuration.context_get(
+            "notifier"
+        ).send_email
 
-
-class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
-    """Unit test of POST /forward"""
-
-    def _request_wsgi_post_forward(
-        self, accreq_ids: list[str], mig_user_dn: str = TEST_ADMIN_CLIENT_ID
+    def assert_account_request_wsgi_request(
+        self, type: str, operation: str, mig_user_dn: str, **request_args: Any
     ) -> Any:
-        request_body = {
-            "type": "accountrequests__forward",
-            "operation": "create",
-            "accreq_ids": accreq_ids,
-        }
         prepared_wsgi = self.prepareWsgiAssert(
             self.configuration,
             "http://localhost/datainterface.py",
-            form=request_body,
+            form={
+                "type": "accountreqs__" + type,
+                "operation": operation,
+                **request_args,
+            },
             mig_user_dn=mig_user_dn,
         )
         return self.assertWsgiJsonResponse(prepared_wsgi)
 
+    def assert_account_request_wsgi_get(
+        self, type: str, mig_user_dn: str, **request_args: Any
+    ) -> Any:
+        return self.assert_account_request_wsgi_request(
+            type, "read", mig_user_dn, **request_args
+        )
+
+    def assert_account_request_wsgi_post(
+        self, type: str, mig_user_dn: str, **request_args: Any
+    ) -> Any:
+        return self.assert_account_request_wsgi_request(
+            type, "create", mig_user_dn, **request_args
+        )
+
+
+class TestPostForward(AccountRequestAPITestCase):
+    """Unit test of POST /forward"""
+
     def test_permission_denied_when_not_on_admin_list(self) -> None:
-        actual = self._request_wsgi_post_forward(
-            [],
-            mig_user_dn=TEST_NONADMIN_CLIENT_ID,
+        actual = self.assert_account_request_wsgi_post(
+            "forward", TEST_NONADMIN_CLIENT_ID, accreq_ids=[]
         )
         expected = {
             "status": 403,
@@ -119,12 +149,35 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
 
         self.assertEqual(actual, expected)
 
+    def test_returns_not_found_error(self) -> None:
+        nonexisting_accreq_id = "tmp1234abcd"
+        actual = self.assert_account_request_wsgi_post(
+            "forward",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[nonexisting_accreq_id],
+        )
+
+        expected = {
+            "status": 400,
+            "error": (
+                "one or more errors occurred forwarding account requests, see "
+                "data->errors"
+            ),
+            "data": {
+                "errors": {nonexisting_accreq_id: "account request not found"},
+                "successes": [],
+            },
+        }
+        self.assertEqual(actual, expected)
+
     def test_returns_expected_success(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_id = accreq_repo.save(accreq_forward)
 
-        actual = self._request_wsgi_post_forward([accreq_id])
+        actual = self.assert_account_request_wsgi_post(
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
+        )
 
         expected = {
             "status": 200,
@@ -135,11 +188,13 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_invalid_peer_returns_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_forward.peers_email = "invalid_peer@unit.organization.edu"
         accreq_id = accreq_repo.save(accreq_forward)
 
-        actual = self._request_wsgi_post_forward([accreq_id])
+        actual = self.assert_account_request_wsgi_post(
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
+        )
 
         expected = {
             "status": 400,
@@ -156,10 +211,12 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_adds_pending_peer_to_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_id = accreq_repo.save(accreq_forward)
 
-        actual_response = self._request_wsgi_post_forward([accreq_id])
+        actual_response = self.assert_account_request_wsgi_post(
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
+        )
         actual_requested = list_peers_requested(
             self.configuration, TEST_PEER_CONTACT_CLIENT_ID
         )
@@ -174,7 +231,11 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
         self.assertEqual(actual_requested, expected_requested)
 
     def test_invalid_account_requests_id_gets_rejected(self) -> None:
-        actual = self._request_wsgi_post_forward(["invalid/account/request"])
+        actual = self.assert_account_request_wsgi_post(
+            "forward",
+            TEST_ADMIN_CLIENT_ID,
+            accreq_ids=["invalid/account/request"],
+        )
 
         expected = {
             "status": 400,
@@ -184,8 +245,203 @@ class TestPostForward(AccountRequestAPITestCase, WsgiAssertMixin):
         self.assertEqual(actual, expected)
 
     def test_no_account_requests_returns_error(self) -> None:
-        actual = self._request_wsgi_post_forward(accreq_ids=[])
+        actual = self.assert_account_request_wsgi_post(
+            "forward",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[],
+        )
 
+        expected = {
+            "status": 400,
+            "error": "no account request ids given",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+
+class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
+    """Unit tests of POST /reject"""
+
+    def test_permission_denied_when_not_on_admin_list(self) -> None:
+        actual = self.assert_account_request_wsgi_post(
+            "reject", mig_user_dn=TEST_NONADMIN_CLIENT_ID
+        )
+        expected = {
+            "status": 403,
+            "error": "you are not permitted to manage account requests",
+            "data": {},
+        }
+
+        self.assertEqual(actual, expected)
+
+    def test_returns_not_found_error(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq_reject = test_account_request()
+        # add an account request, so the "database" is not empty
+        _ = accreq_repo.save(accreq_reject)
+
+        nonexisting_accreq_id = "tmp1234abcd"
+
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[nonexisting_accreq_id],
+        )
+
+        expected = {
+            "status": 400,
+            "error": "one or more errors occurred rejecting account requests",
+            "data": {
+                "errors": {
+                    nonexisting_accreq_id: ["account request not found"]
+                },
+                "successes": [],
+            },
+        }
+        self.assertEqual(actual, expected)
+
+    def test_returns_expected_success(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq_reject = test_account_request()
+        accreq_id = accreq_repo.save(accreq_reject)
+
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[accreq_id],
+        )
+
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        self.assertEqual(actual, expected)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_ACCOUNT_REQUEST_EMAIL)
+        )
+
+    def test_removes_account_request(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq_reject = test_account_request()
+        accreq_id = accreq_repo.save(accreq_reject)
+
+        actual_response = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[accreq_id],
+        )
+        actual_read = accreq_repo.read_all()
+
+        expected_response = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        expected_read = []
+        self.assertEqual(actual_response, expected_response)
+        self.assertEqual(actual_read, expected_read)
+        self.assertTrue(
+            self.fake_send_email.email_was_sent_to(TEST_ACCOUNT_REQUEST_EMAIL)
+        )
+
+    def test_sends_expected_email_with_given_reason(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq_reject = test_account_request()
+        accreq_id = accreq_repo.save(accreq_reject)
+
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[accreq_id],
+            reject_reason="Reason to reject.",
+        )
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        self.assertEqual(actual, expected)
+
+        self.assertTrue(self.fake_send_email.called_once)
+        send_mail_args, send_mail_kwargs = self.fake_send_email.calls[0]
+        expected_recipients = accreq_reject.email
+        expected_subject = "Account request was rejected by an administrator"
+        expected_message = REJECT_EMAIL_MESSAGE.format(
+            reason="Reason to reject.",
+            accreq_id=accreq_id,
+            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+        )
+        expected_send_mail_args = (
+            expected_recipients,
+            expected_subject,
+            expected_message,
+        )
+        expected_send_mail_kwargs = {
+            "files": [],
+            "custom_sender": None,
+        }
+        self.assertEqual(send_mail_args, expected_send_mail_args)
+        self.assertEqual(send_mail_kwargs, expected_send_mail_kwargs)
+
+    def test_sends_expected_email_with_no_given_reason(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq_reject = test_account_request()
+        accreq_id = accreq_repo.save(accreq_reject)
+
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[accreq_id],
+        )
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {"errors": {}, "successes": [accreq_id]},
+        }
+        self.assertEqual(actual, expected)
+
+        self.assertTrue(self.fake_send_email.called_once)
+        send_mail_args, send_mail_kwargs = self.fake_send_email.calls[0]
+        expected_recipients = accreq_reject.email
+        expected_subject = "Account request was rejected by an administrator"
+        expected_message = REJECT_EMAIL_MESSAGE.format(
+            reason="No reason given.",
+            accreq_id=accreq_id,
+            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+        )
+        expected_send_mail_args = (
+            expected_recipients,
+            expected_subject,
+            expected_message,
+        )
+        expected_send_mail_kwargs = {
+            "files": [],
+            "custom_sender": None,
+        }
+        self.assertEqual(send_mail_args, expected_send_mail_args)
+        self.assertEqual(send_mail_kwargs, expected_send_mail_kwargs)
+
+    def test_invalid_account_requests_id_gets_rejected(self) -> None:
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            TEST_ADMIN_CLIENT_ID,
+            accreq_ids=["invalid/account/request"],
+        )
+
+        expected = {
+            "status": 400,
+            "error": "invalid account request id(s) given",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    def test_no_account_requests_returns_error(self) -> None:
+        actual = self.assert_account_request_wsgi_post(
+            "reject",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[],
+        )
         expected = {
             "status": 400,
             "error": "no account request ids given",
@@ -201,7 +457,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
         self, mig_user_dn: str = TEST_ADMIN_CLIENT_ID
     ) -> Any:
         request_body = {
-            "type": "accountrequests__summary",
+            "type": "accountreqs__summary",
             "operation": "read",
         }
         prepared_wsgi = self.prepareWsgiAssert(
@@ -243,7 +499,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_expected_invalid_peer_contact(self):
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_peer_contact_invalid = test_account_request.copy()
+        accreq_peer_contact_invalid = test_account_request()
         accreq_peer_contact_invalid.peers_email = (
             "invalid-peer-email@example.com"
         )
@@ -269,7 +525,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_requested(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be left as requested
-        accreq_requested = test_account_request.copy()
+        accreq_requested = test_account_request()
         accreq_requested.email = "accreq_requested@example.com"
         accreq_repo.save(accreq_requested)
 
@@ -292,7 +548,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_pending(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer pending
-        accreq_peer_pending = test_account_request.copy()
+        accreq_peer_pending = test_account_request()
         accreq_peer_pending.email = "peer_pending@example.com"
         accreq_repo.save(accreq_peer_pending)
         add_pending_peers_to_client(
@@ -325,7 +581,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_accepted(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer accepted
-        accreq_peer_accepted = test_account_request.copy()
+        accreq_peer_accepted = test_account_request()
         accreq_peer_accepted.email = "accreq_peer_accepted@example.com"
         accreq_repo.save(accreq_peer_accepted)
         add_accepted_peers_to_client(

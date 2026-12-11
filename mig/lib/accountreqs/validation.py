@@ -25,7 +25,12 @@
 
 """Implements validation functions for the account requests API."""
 
-from mig.shared.safeinput import InputException, valid_account_request_id
+from mig.shared.safeinput import (
+    InputException,
+    valid_account_request_id,
+    valid_distinguished_name,
+    valid_user_unique_id,
+)
 
 
 def validate_account_request_ids(accreq_ids: list[str]) -> bool:
@@ -43,7 +48,7 @@ def validate_account_request_ids(accreq_ids: list[str]) -> bool:
 
 
 def validate_account_request_id(accreq_id: str) -> bool:
-    """Validate all given account request IDs.
+    """Validate the given account request ID.
 
     Args:
         accreq_id: Account request ID to validate.
@@ -53,6 +58,40 @@ def validate_account_request_id(accreq_id: str) -> bool:
     """
     try:
         valid_account_request_id(accreq_id)
+    except InputException:
+        return False
+    else:
+        return True
+
+
+def validate_user_unique_id(unique_id: str) -> bool:
+    """Validate the given user unique ID.
+
+    Args:
+        accreq_id: User unique ID to validate.
+
+    Return:
+        True if the user unique ID is valid, False otherwise.
+    """
+    try:
+        valid_user_unique_id(unique_id)
+    except InputException:
+        return False
+    else:
+        return True
+
+
+def validate_distinguished_name(distinguished_name: str) -> bool:
+    """Validate the given distinguished name.
+
+    Args:
+        accreq_id: Distinguished name to validate.
+
+    Return:
+        True if the distinguished name is valid, False otherwise.
+    """
+    try:
+        valid_distinguished_name(distinguished_name)
     except InputException:
         return False
     else:
