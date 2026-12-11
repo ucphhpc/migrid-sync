@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # api - API route handlers for account request management
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -28,8 +27,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from mig.lib.accountreqs import AccountRequestRepository
+from mig.lib.accountreqs.forward import account_request_forward
 from mig.lib.accountreqs.permissions import check_account_requests_permit
+from mig.lib.accountreqs.reject import reject_account_request
+from mig.lib.accountreqs.summary import account_requests_summary
 from mig.lib.accountreqs.validation import validate_account_request_ids
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.peers.storage import (
@@ -37,7 +41,7 @@ from mig.lib.peers.storage import (
     list_peers_accepted,
     list_peers_requested,
 )
-from mig.lib.reqinfo import RequestInfo
+from mig.lib.reqinfo import RequestInfo, unlistify
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
@@ -56,51 +60,9 @@ def get_summary(
     accreq_repo = AccountRequestRepository(configuration)
     user_repo = UserRepository(configuration)
 
-    invalid_peer_contact = 0
-    requested = 0
-    peer_pending = 0
-    peer_accepted = 0
+    summary = account_requests_summary(configuration, accreq_repo, user_repo)
 
-    all_users = list(user_repo.read_all().values())
-    for _accreq_id, accreq in accreq_repo.read_all():
-        peer_contacts = user_repo.search(
-            UserSearchFilter(accreq.peers_email), all_users
-        )
-
-        # no valid peer contact found
-        if not peer_contacts:
-            invalid_peer_contact += 1
-            continue
-
-        # TODO: consider multiple peer contacts
-        peer_contact = peer_contacts[0]
-
-        # this account request is in the peer pending state
-        peers_pending = list_peers_requested(
-            configuration, peer_contact.distinguished_name
-        )
-        pending_peer_dns = [pending["distinguished_name"] for pending in peers_pending]  # type: ignore
-        if accreq.distinguished_name in pending_peer_dns:
-            peer_pending += 1
-            continue
-
-        # this account request is in the peer accepted state
-        if accreq.distinguished_name in list_peers_accepted(  # type: ignore
-            configuration, peer_contact.distinguished_name
-        ):
-            peer_accepted += 1
-            continue
-
-        # the account request is in the requested state
-        requested += 1
-
-    summary = {
-        "invalid_peer_contact": invalid_peer_contact,
-        "requested": requested,
-        "peer_pending": peer_pending,
-        "peer_accepted": peer_accepted,
-    }
-    return create_handler_response(200, summary=summary)
+    return create_handler_response(200, summary=summary.to_dict())
 
 
 def post_forward(
@@ -131,33 +93,16 @@ def post_forward(
     errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq = accreq_repo.read(accreq_id)
-        if accreq is None:
-            errors[accreq_id] = "account request not found"
-            continue
-
-        peer_contacts = user_repo.search(UserSearchFilter(accreq.peers_email))
-        if not peer_contacts:
-            errors[accreq_id] = "no valid peer contact found"
-            continue
-
-        # TODO: handle more peer contacts
-        peer_contact = peer_contacts[0]
-
-        if not add_pending_peers_to_client(
-            configuration,
-            peer_contact.distinguished_name,
-            [(accreq.distinguished_name, accreq.to_dict())],
-        ):
-            errors[accreq_id] = (
-                "error occurred adding pending peer to peer contact"
-            )
-            continue
-
-        successes.append(accreq_id)
+        accreq_error = account_request_forward(
+            configuration, accreq_repo, user_repo, accreq_id
+        )
+        if accreq_error:
+            errors[accreq_id] = accreq_error
+        else:
+            successes.append(accreq_id)
 
     return create_handler_response(
-        400 if errors else 200,
+        status=400 if errors else 200,
         error=(
             "one or more errors occurred forwarding account requests, see "
             "data->errors"
@@ -167,11 +112,80 @@ def post_forward(
     )
 
 
+def post_reject_normalize_inputs(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Normalize inputs: POST /accountreqs/reject
+    """
+    args = dict(request_data)
+    if "reject_reason" in args:
+        args["reject_reason"] = unlistify(args["reject_reason"])
+    return args
+
+
+def post_reject(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """
+    Request handler: POST /accountreqs/reject
+    """
+    if not check_account_requests_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    # TODO: dependency injection
+    accreq_repo = AccountRequestRepository(configuration)
+    user_repo = UserRepository(configuration)
+
+    accreq_ids = request_info.arg_value("account_request_ids", list)
+    if not accreq_ids:
+        return create_handler_response(
+            400, error="no account request ids given"
+        )
+    elif not validate_account_request_ids(accreq_ids):
+        return create_handler_response(
+            400, error="invalid account request id(s) given"
+        )
+
+    reject_reason = (
+        request_info.arg_value("reject_reason", str) or "No reason given."
+    )
+
+    errors: dict[str, list[str]] = {}
+    successes: list[str] = []
+    for accreq_id in accreq_ids:
+        accreq_errors = reject_account_request(
+            configuration,
+            accreq_repo,
+            user_repo,
+            accreq_id=accreq_id,
+            reason=reject_reason,
+        )
+        if accreq_errors:
+            errors[accreq_id] = accreq_errors
+        else:
+            successes.append(accreq_id)
+
+    return create_handler_response(
+        status=400 if errors else 200,
+        error="one or more errors occurred rejecting account requests",
+        errors=errors,
+        successes=successes,
+    )
+
+
 HANDLERS_BY_PACKAGE = {
-    "accountrequests": {
+    "accountreqs": {
         "GET /summary": get_summary,
         "POST /forward": post_forward,
+        "POST /reject": post_reject,
     },
 }
 
-NORMALIZE_INPUTS_BY_PACKAGE = {"account_requests": {}}
+NORMALIZE_INPUTS_BY_PACKAGE = {
+    "accountreqs": {
+        "POST /reject": post_reject_normalize_inputs,
+    },
+}
