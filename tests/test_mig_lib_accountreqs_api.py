@@ -276,7 +276,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_not_found_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         # add an account request, so the "database" is not empty
         _ = accreq_repo.save(accreq_reject)
 
@@ -302,7 +302,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_expected_success(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -323,7 +323,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_removes_account_request(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual_response = self.assert_account_request_wsgi_post(
@@ -347,7 +347,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_sends_expected_email_with_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -386,7 +386,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_sends_expected_email_with_no_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
