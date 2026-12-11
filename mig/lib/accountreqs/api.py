@@ -43,7 +43,6 @@ from mig.lib.peers.storage import (
 )
 from mig.lib.reqinfo import RequestInfo, unlistify
 from mig.lib.users.repository import UserRepository, UserSearchFilter
-from mig.shared.notification import Notifier
 
 
 def get_summary(
