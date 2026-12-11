@@ -25,12 +25,11 @@
 
 """Unit tests for mig.lib.accountreqs.api."""
 
-from mig.lib.accountreqs.reject import REJECT_EMAIL_MESSAGE
-
 from datetime import datetime
 from typing import Any
 
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
+from mig.lib.accountreqs.reject import REJECT_EMAIL_MESSAGE
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     add_pending_peers_to_client,
