@@ -59,7 +59,8 @@ from mig.shared.base import force_unicode, force_native_str
 from mig.shared.defaults import src_dst_sep, username_charset, \
     username_max_length, session_id_charset, session_id_length, \
     subject_id_charset, subject_id_min_length, subject_id_max_length, \
-    workflow_id_length, MAX_SWEEP, maxfill_fields, peer_kinds
+    workflow_id_length, MAX_SWEEP, maxfill_fields, peer_kinds, \
+    unique_id_charset, unique_id_length
 from mig.shared.listhandling import frange
 from mig.shared.validstring import valid_user_path, silent_email_validator
 from mig.shared.valuecheck import lines_value_checker, \
@@ -851,6 +852,22 @@ def valid_job_id_patterns(
         valid_job_id(pattern, min_length, max_length, extra_chars)
 
 
+def valid_user_unique_id(unique_id: str) -> None:
+    """Verify that the given user unique ID is valid.
+    
+    Args:
+        unique_id: The user unique ID to be validated.
+    Raises:
+        InputException: if the user unique ID is invalid.
+    """
+    __valid_contents(
+        contents=unique_id,
+        valid_chars=unique_id_charset,
+        min_length=unique_id_length,
+        max_length=unique_id_length,
+    )
+
+
 def valid_account_request_id(accreq_id: str) -> None:
     """Verify that the given account request ID is valid. Meaning that it
     matches the regular expression `tmp[a-z0-9_]{8}`.
@@ -871,7 +888,6 @@ def valid_account_request_id(accreq_id: str) -> None:
         min_length=11,
         max_length=11,
     )
-
 
 def valid_user_path_name(
     safe_path,

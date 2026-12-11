@@ -81,6 +81,7 @@ class TestToDict(MigTestCase):
             "peers": [],
             "status": "temporal",
             "state": "NA",
+            "role": "",
         }
 
         assert actual == expected
@@ -135,16 +136,13 @@ class TestFromDict(MigTestCase):
                 "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",
                 "email": "external@example.com",
                 "expire": datetime(2021, 1, 1, 12, 0, 0).timestamp(),
-                "full_name": "Full Name",
+                # "full_name": "Full Name",
                 "locality": "Copenhagen",
-                # "openid_names": [],  # Missing field
+                "openid_names": [],  # Missing field
                 "organization": "Organization",
                 "organizational_unit": "Unit",
-                "path": "",
                 "password": TEST_PASSWORD_SCRAMBLE,
                 "password_hash": TEST_PASSWORD_HASH,
-                "peers_email": "peer@unit.organization.edu",
-                "peers_full_name": "Peer Contact Full Name",
                 "state": "NA",
             }
         )

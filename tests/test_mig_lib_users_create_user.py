@@ -70,24 +70,25 @@ TEST_PEER_CONTACT = User(
     peer_dns=[],
 )
 
-TEST_ACCREQ = AccountRequest(
-    comment="A comment",
-    country="DK",
-    created=datetime(2020, 1, 1, 12, 0, 0),
-    email="external@example.com",
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="Copenhagen",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    path="",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email=TEST_PEER_CONTACT.email,
-    peers_full_name=TEST_PEER_CONTACT.full_name,
-    state="NA",
-)
+def test_account_request() -> AccountRequest:
+    return AccountRequest(
+        comment="A comment",
+        country="DK",
+        created=datetime(2020, 1, 1, 12, 0, 0),
+        email="external@example.com",
+        expire=datetime(2021, 1, 1, 12, 0, 0),
+        full_name="Full Name",
+        locality="Copenhagen",
+        openid_names=[],
+        organization="Organization",
+        organizational_unit="Unit",
+        path="",
+        password=TEST_PASSWORD_SCRAMBLE,
+        password_hash=TEST_PASSWORD_HASH,
+        peers_email=TEST_PEER_CONTACT.email,
+        peers_full_name=TEST_PEER_CONTACT.full_name,
+        state="NA",
+    )
 
 
 class TestCreateUserFromAccountRequest(MigTestCase):
@@ -123,12 +124,13 @@ class TestCreateUserFromAccountRequest(MigTestCase):
     def test_created_user_can_be_read_from_repository(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         user_repo = UserRepository(self.configuration)
-        accreq_id = accreq_repo.save(TEST_ACCREQ)
+        accreq = test_account_request()
+        accreq_id = accreq_repo.save(accreq)
         add_accepted_peers_to_client(
             self.configuration,
             client_id=TEST_PEER_CONTACT.distinguished_name,
             peers_dict={
-                TEST_ACCREQ.distinguished_name: {"expire": TEST_EXPIRE}
+                accreq.distinguished_name: {"expire": TEST_EXPIRE}
             },
         )
 
@@ -150,7 +152,7 @@ class TestCreateUserFromAccountRequest(MigTestCase):
 
         unique_ids = set()
         for i in range(50):
-            accreq = TEST_ACCREQ.copy()
+            accreq = test_account_request()
             accreq.email = "external{}@example.com".format(i)
             accreq_id = accreq_repo.save(accreq)
             add_accepted_peers_to_client(

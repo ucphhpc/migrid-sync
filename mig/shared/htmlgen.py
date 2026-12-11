@@ -44,6 +44,8 @@ ICONS_ONLY, TEXT_ONLY = "ICONS_ONLY", "TEXT_ONLY"
 def get_menu_items(user_settings=None):
     """Return list of menu items to show for user with user_settings"""
 
+    use_v4_ui = user_settings is not None and user_settings.get('USER_INTERFACE', 'V3') == 'V4'
+
     # Define all possible menu items
     menu_items = {}
     # Old dashboard
@@ -104,18 +106,18 @@ def get_menu_items(user_settings=None):
     menu_items['cloud'] = {'class': 'cloud fas fa-cloud', 'url': 'cloud.py',
                            'title': 'Cloud',
                            'hover': 'Access the associated cloud computing services'}
-    menu_items['peers'] = {'class': 'peers fas fa-address-card', 'url': 'peers.py',
+    menu_items['peers'] = {'class': 'peers fas fa-address-card',
+                           'url': "javascript:migappBootstrap('peers')" if use_v4_ui else "peers.py",
                            'title': 'Peers',
                            'hover': 'Vouch for collaboration partner or course participant accounts'}
-    if user_settings is not None and user_settings.get('USER_INTERFACE', 'V3') == 'V4':
-        menu_items['peers']['url'] = 'javascript:migappBootstrap(\'peers\')'
     menu_items['docs'] = {'class': 'docs fas fa-book', 'url': 'docs.py',
                           'title': 'Docs',
                           'hover': 'Some built-in documentation for reference'}
     menu_items['people'] = {'class': 'people fas fa-users', 'url': 'people.py',
                             'title': 'People',
                             'hover': 'View and communicate with other users'}
-    menu_items['migadmin'] = {'class': 'migadmin fas fa-user-lock', 'url': 'migadmin.py',
+    menu_items['migadmin'] = {'class': 'migadmin fas fa-user-lock',
+                              'url': "javascript:migappBootstrap('accountreqs')" if use_v4_ui else "migadmin.py",
                               'title': 'Server Admin',
                               'hover': 'Administrate this server'}
     menu_items['logout'] = {'class': 'logout fas fa-sign-out-alt',

@@ -26,26 +26,47 @@
 """Rejection of account requests."""
 
 from mig.lib.accountreqs import AccountRequestRepository
-from mig.lib.peers.storage import (
-    remove_accepted_peers_from_client,
-    remove_pending_peers_from_client,
-)
 from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.shared.notification import Notifier, send_email
+
+REJECT_EMAIL_SUBJECT = "Account request was rejected by an administrator"
+REJECT_EMAIL_MESSAGE = """Dear {full_name}
+
+An account request created with this e-mail address was rejected.
+
+Rejected account request information:
+  ID: {accreq_id}
+  Created: {created}
+  Full name: {full_name}
+  E-mail: {email}
+  Organization: {organization}
+  Organizational unit: {organizational_unit}
+  Country: {country}
+  State: {state}
+  Locality: {locality}
+  Peer contact: {peers_full_name} <{peers_email}>
+
+The reason for the rejection was:
+{reason}
+"""
 
 
 def reject_account_request(
-    cfg: object,
+    configuration: object,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
+    *,
     accreq_id: str,
+    reason: str,
 ) -> list[str]:
     """Reject the given account request.
 
     Args:
-        cfg: The MiG server configuration.
+        configuration: The MiG server configuration.
         accreq_repo: The account request repository.
         user_repo: The user repository.
         accreq_id: The account request ID of the account request to reject.
+        reason: The reason for rejecting the account request.
 
     Returns:
         A list of errors that occurred during the rejection.
@@ -57,6 +78,44 @@ def reject_account_request(
         errors.append("account request not found")
         return errors
 
+    peer_contacts = user_repo.search(UserSearchFilter(accreq.peers_email))
+    if not peer_contacts:
+        errors.append("no valid peer contact found")
+    else:
+        # TODO: handle more peer contacts
+        peer_contact = peer_contacts[0]
+
+        email_subject = REJECT_EMAIL_SUBJECT.format()
+        email_message = REJECT_EMAIL_MESSAGE.format(
+            accreq_id=accreq_id,
+            created=(
+                accreq.created.strftime("%Y-%m-%d %H:%M:%S")
+                if accreq.created
+                else ""
+            ),
+            full_name=accreq.full_name,
+            email=accreq.email,
+            peers_full_name=accreq.peers_full_name,
+            peers_email=accreq.peers_email,
+            organization=accreq.organization,
+            organizational_unit=accreq.organizational_unit,
+            country=accreq.country,
+            state=accreq.state,
+            locality=accreq.locality,
+            reason=reason,
+        )
+        if not send_email(
+            configuration,
+            recipients=accreq.email,
+            subject=email_subject,
+            message=email_message,
+        ):
+            errors.append(
+                "failed to send email to peer contact {}".format(
+                    peer_contact.email
+                )
+            )
+
     try:
         accreq_repo.remove(accreq_id)
     except FileNotFoundError:
@@ -64,24 +123,5 @@ def reject_account_request(
         return errors
     except Exception:
         errors.append("error removing account request")
-
-    peer_contacts = user_repo.search(UserSearchFilter(accreq.peers_email))
-
-    # TODO: handle more peer contacts
-    peer_contact = peer_contacts[0]
-
-    if not remove_pending_peers_from_client(
-        cfg,
-        peer_contact.distinguished_name,
-        [accreq.distinguished_name],
-    ):
-        errors.append("could not remove pending peer from peer contact")
-
-    if not remove_accepted_peers_from_client(
-        cfg,
-        peer_contact.distinguished_name,
-        [accreq.distinguished_name],
-    ):
-        errors.append("could not remove accepted peer from peer contact")
 
     return errors

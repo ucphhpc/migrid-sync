@@ -125,7 +125,12 @@ class RequestInfo:
         if arg not in args:
             return type_of_value()
         value = args[arg]
-        assert isinstance(value, type_of_value)
+        if not isinstance(value, type_of_value):
+            raise TypeError(
+                "expected {!r} to be of type {!r}, not {!r}".format(
+                    arg, type_of_value.__name__, type(value).__name__
+                )
+            )
         return value
 
     @classmethod
@@ -280,7 +285,12 @@ def unconcatify(value, sep):
     Convert a delimited string to individual items.
     """
 
-    assert isinstance(value, str)
+    if not isinstance(value, str):
+        raise TypeError(
+            "unconcatify() argument 'value' must be string, not {!r}".format(
+                type(value).__name__
+            )
+        )
     result = value.split(sep)
     if len(result) == 1 and result[0] == "":
         return []

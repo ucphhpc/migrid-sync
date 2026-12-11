@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # account_request - Definition and logic of account request records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -49,10 +48,10 @@ class AccountRequest:
     email: str
     expire: datetime | None
     full_name: str
-    locality: str
+    locality: str | None
     openid_names: list[str]
     organization: str
-    organizational_unit: str
+    organizational_unit: str | None
     password: str
     password_hash: str
     path: str | None
@@ -125,12 +124,6 @@ class AccountRequest:
 
         return result
 
-    def copy(self) -> AccountRequest:
-        """Returns a copy of the account request."""
-        if accreq := AccountRequest.from_dict(self.to_dict()):
-            return accreq
-        raise ValueError("error copying AccountRequest")
-
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountRequest | None:
         """Create an account request record from the given data dictionary.
@@ -153,13 +146,13 @@ class AccountRequest:
                     else None
                 ),
                 full_name=data["full_name"],
-                locality=data["locality"],
+                locality=data.get("locality"),
                 openid_names=data["openid_names"],
                 organization=data["organization"],
-                organizational_unit=data["organizational_unit"],
+                organizational_unit=data.get("organizational_unit"),
                 password=data["password"],
                 password_hash=data["password_hash"],
-                path=data["path"],
+                path=data.get("path"),
                 peers_email=data["peers_email"],
                 peers_full_name=data["peers_full_name"],
                 state=data["state"],

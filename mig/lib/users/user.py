@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # user - Definition and logic of user records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -29,7 +28,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any
@@ -54,9 +53,6 @@ class UserAccountStatus(str, Enum):
 class User:
     """A user record."""
 
-    unique_id: str
-    main_id: str | None
-    short_id: str | None
     country: str
     email: str
     created: datetime | None
@@ -72,6 +68,10 @@ class User:
     status: UserAccountStatus
     peer_dns: list[str]
     gdp: str | None = None
+    unique_id: str | None = None
+    main_id: str | None = None
+    short_id: str | None = None
+    roles: list[str] = field(default_factory=list)
 
     @property
     def distinguished_name(self) -> str:
@@ -121,7 +121,11 @@ class User:
             "peers": self.peer_dns,
             "unique_id": self.unique_id,
             "status": self.status.value,
+            "role": " ".join(self.roles),
         }
+
+        if self.unique_id:
+            result["unique_id"] = self.unique_id
 
         if self.gdp:
             result[gdp_distinguished_field] = self.gdp
@@ -142,7 +146,7 @@ class User:
         """
         try:
             return cls(
-                unique_id=data["unique_id"],
+                unique_id=data.get("unique_id"),
                 main_id=data.get("main_id"),
                 short_id=data.get("short_id"),
                 country=data["country"],
@@ -168,6 +172,7 @@ class User:
                 status=UserAccountStatus(data.get("status", "active")),
                 peer_dns=data.get("peers", []),
                 gdp=data.get(gdp_distinguished_field),
+                roles=data.get("role", "").split(),
             )
         except Exception as err:
             log.warning(
