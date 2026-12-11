@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # account_request - Definition and logic of account request records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -69,6 +68,7 @@ class AccountRequest:
     auth: list[str] = field(default_factory=list)
     invalid: list[str] = field(default_factory=list)
     gdp: str | None = None
+    cap_expire: bool = True
 
     @property
     def distinguished_name(self) -> str:
@@ -108,6 +108,7 @@ class AccountRequest:
         """
 
         result = {
+            "cap_expire": self.cap_expire,
             "comment": self.comment,
             "country": self.country,
             "distinguished_name": self.distinguished_name,
@@ -139,12 +140,6 @@ class AccountRequest:
 
         return result
 
-    def copy(self) -> AccountRequest:
-        """Returns a copy of the account request."""
-        if accreq := AccountRequest.from_dict(self.to_dict()):
-            return accreq
-        raise ValueError("error copying AccountRequest")
-
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountRequest | None:
         """Create an account request record from the given data dictionary.
@@ -161,7 +156,7 @@ class AccountRequest:
                 locality=data.get("locality"),
                 openid_names=data["openid_names"],
                 organization=data["organization"],
-                organizational_unit=data["organizational_unit"],
+                organizational_unit=data.get("organizational_unit"),
                 password=data["password"],
                 password_hash=data["password_hash"],
                 peers_email=data["peers_email"],

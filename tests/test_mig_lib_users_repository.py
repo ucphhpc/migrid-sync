@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import Any
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
-from mig.lib.users.user import User
+from mig.lib.users.user import User, UserAccountStatus
 from mig.shared.defaults import user_db_filename
 from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump, load
@@ -43,23 +43,26 @@ TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
 
-test_user = User(
-    country="DK",
-    email="external@example.com",
-    created=datetime(2020, 1, 1, 12, 0, 0),
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="Copenhagen",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    path="",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email="peer@unit.organization.edu",
-    peers_full_name="Peer Contact Full Name",
-    state="NA",
-)
+def test_user(*, email: str = "external@example.com") -> User:
+    return User(
+        unique_id="some-unique-id",
+        main_id=None,
+        short_id=None,
+        country="DK",
+        email=email,
+        created=datetime(2020, 1, 1, 12, 0, 0),
+        expire=datetime(2021, 1, 1, 12, 0, 0),
+        full_name="Full Name",
+        locality="Copenhagen",
+        openid_names=[],
+        organization="Organization",
+        organizational_unit="Unit",
+        password=TEST_PASSWORD_SCRAMBLE,
+        password_hash=TEST_PASSWORD_HASH,
+        status=UserAccountStatus.ACTIVE,
+        peer_dns=[],
+        state="NA",
+    )
 
 
 class UserRepositoryTestCase(MigTestCase):
@@ -78,14 +81,64 @@ class UserRepositoryTestCase(MigTestCase):
         return os.path.join(self.configuration.user_db_home, user_db_filename)
 
 
+class TestUserReadByDN(UserRepositoryTestCase):
+    """Unit tests for UserRepository.read_by_dn."""
+
+    def test_returns_expected_user(self) -> None:
+        repo = UserRepository(self.configuration)
+        expected = test_user()
+        repo.save(expected)
+
+        actual = repo.read_by_dn(expected.distinguished_name)
+
+        self.assertEqual(actual, expected)
+
+    def test_returns_none_with_nonexisting_dn(self) -> None:
+        repo = UserRepository(self.configuration)
+        user = test_user()
+        repo.save(user)
+
+        nonexisting_dn = test_user(
+            email="nonexisting@example.com"
+        ).distinguished_name
+
+        actual = repo.read_by_unique_id(nonexisting_dn)
+
+        self.assertIsNone(actual)
+
+
+class TestUserReadByUniqueID(UserRepositoryTestCase):
+    """Unit tests for UserRepository.read_by_dn."""
+
+    def test_returns_expected_user(self) -> None:
+        repo = UserRepository(self.configuration)
+        expected = test_user()
+        expected.unique_id = "a" * 64
+        repo.save(expected)
+
+        actual = repo.read_by_unique_id(expected.unique_id)
+
+        self.assertEqual(actual, expected)
+
+    def test_returns_none_with_nonexisting_unique_id(self) -> None:
+        repo = UserRepository(self.configuration)
+        user = test_user()
+        user.unique_id = "a" * 64
+        repo.save(user)
+
+        actual = repo.read_by_unique_id("b" * 64)
+
+        self.assertIsNone(actual)
+
+
 class TestReadAll(UserRepositoryTestCase):
     """Unit tests for UserRepository.read_all."""
-    
+
     def test_returns_all_saved_users(self) -> None:
         repo = UserRepository(self.configuration)
         users: list[User] = []
         for i in [1, 2, 3]:
-            user = test_user.copy()
+            user = test_user()
             user.email = "external_%d@example.com" % i
             repo.save(user)
             users.append(user)
@@ -100,7 +153,7 @@ class TestUserSearchFilter(UserRepositoryTestCase):
     """Unit tests for UserSearchFilter."""
 
     def test_includes_user_with_email(self) -> None:
-        user = test_user.copy()
+        user = test_user()
         search_filter = UserSearchFilter(email="external@example.com")
 
         actual = search_filter.include(user)
@@ -108,7 +161,7 @@ class TestUserSearchFilter(UserRepositoryTestCase):
         self.assertTrue(actual)
 
     def test_does_not_include_user_with_different_email(self) -> None:
-        user = test_user.copy()
+        user = test_user()
         search_filter = UserSearchFilter(email="another@example.com")
 
         actual = search_filter.include(user)
@@ -123,7 +176,7 @@ class TestSearch(UserRepositoryTestCase):
         repo = UserRepository(self.configuration)
         users: list[User] = []
         for i in [1, 2, 3]:
-            user = test_user.copy()
+            user = test_user()
             user.email = "external_%d@example.com" % i
             repo.save(user)
             users.append(user)
@@ -137,12 +190,12 @@ class TestSearch(UserRepositoryTestCase):
         repo = UserRepository(self.configuration)
         users: list[User] = []
         for i in [1, 2, 3]:
-            user = test_user.copy()
+            user = test_user()
             user.email = "external_%d@example.com" % i
             repo.save(user)
             users.append(user)
 
-        search_in_user = test_user.copy()
+        search_in_user = test_user()
         search_in_user.email = "user@search-in.com"
         search_in = [search_in_user]
 

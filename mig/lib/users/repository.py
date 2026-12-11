@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # repository - Functionality related to the user repository.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -34,6 +33,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from mig.lib.users.user import User
+from mig.shared.defaults import unique_id_charset, unique_id_length
+from mig.shared.pwcrypto import generate_random_ascii
 from mig.shared.serial import dump, load
 from mig.shared.userdb import default_db_path, lock_user_db, unlock_user_db
 
@@ -103,6 +104,73 @@ class UserRepository:
             )
             raise
 
+    def generate_unique_id(self, *, max_attempts: int = 100) -> str:
+        """Generates a unique ID that is guaranteed to not collide, by loading
+        the existing unique IDs in the database, checking that the randomly
+        generated ID does not collide. If there is a collision, generate a new
+        for a maximum of `max_attempts` attemmpts. If the `max_attempts` are
+        exhausted, raises RuntimeError.
+
+        Args:
+            max_attempts: The maximum number of attempts at generating a random
+                password before raising
+        Returns:
+            A randomly generated unique ID.
+        Raises:
+            RuntimeError: If the `max_attempts` number of attempts are used
+            without finding a non-colliding unique ID.
+        """
+        with self._lock_user_db(exclusive=False):
+            user_db = self._load_user_db()
+            existing_unique_ids = set(
+                user.get("unique_id") for user in user_db.values()
+            )
+            for _ in range(max_attempts):
+                unique_id = generate_random_ascii(
+                    unique_id_length, unique_id_charset
+                )
+                if unique_id not in existing_unique_ids:
+                    return unique_id
+        raise RuntimeError(
+            "Could not find a unique ID in {} iterations".format(max_attempts)
+        )
+
+    def read_by_dn(self, distinguished_name: str) -> User | None:
+        """Reads a user record by the given distinguished name, if one exists.
+
+        Args:
+            distinguished_name: The distinguished name of the user to read.
+        Returns:
+            The User if it exists, otherwise None.
+        """
+        with self._lock_user_db(exclusive=False):
+            user_db = self._load_user_db()
+            if distinguished_name not in user_db:
+                return None
+            return User.from_dict(user_db[distinguished_name])
+
+    def read_by_unique_id(self, unique_id: str) -> User | None:
+        """Reads a user by the given unique id, if a user exists.
+
+        Args:
+            unique_id: The unique ID of the user to read.
+        Returns:
+            The User if it exists, otherwise None.
+        """
+        with self._lock_user_db(exclusive=False):
+            user_db = self._load_user_db()
+            user_data = next(
+                (
+                    user
+                    for user in user_db.values()
+                    if user.get("unique_id") == unique_id
+                ),
+                None,
+            )
+            if user_data is None:
+                return None
+            return User.from_dict(user_data)
+
     def save(self, user: User) -> None:
         """Saves the specified user record into the user database."""
         with self._lock_user_db(exclusive=True):
@@ -118,7 +186,7 @@ class UserRepository:
         """Reads all users from the user database.
 
         :return: All users as a dictionary, mapping distinguished names to user
-            data dictionaries.
+            records.
         """
         with self._lock_user_db(exclusive=False):
             user_db = self._load_user_db()

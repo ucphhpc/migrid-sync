@@ -36,32 +36,36 @@ TEST_PASSWORD = "password"
 TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
 TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
-test_account_request = AccountRequest(
-    comment="A comment",
-    country="DK",
-    email="external@example.com",
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="Copenhagen",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email="peer@unit.organization.edu",
-    peers_full_name="Peer Contact Full Name",
-    state="NA",
-)
+
+def test_account_request() -> AccountRequest:
+    return AccountRequest(
+        cap_expire=True,
+        comment="A comment",
+        country="DK",
+        email="external@example.com",
+        expire=datetime(2021, 1, 1, 12, 0, 0),
+        full_name="Full Name",
+        locality="Copenhagen",
+        openid_names=[],
+        organization="Organization",
+        organizational_unit="Unit",
+        password=TEST_PASSWORD_SCRAMBLE,
+        password_hash=TEST_PASSWORD_HASH,
+        peers_email="peer@unit.organization.edu",
+        peers_full_name="Peer Contact Full Name",
+        state="NA",
+    )
 
 
 class TestToDict(MigTestCase):
     """Unit test for AccountRequest.to_dict."""
 
     def test_returns_expected_dictionary(self) -> None:
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",
@@ -83,18 +87,6 @@ class TestToDict(MigTestCase):
         }
 
         self.assertEqual(actual, expected)
-
-
-class TestCopy(MigTestCase):
-    """Unit test for AccountRequest.copy."""
-
-    def test_result_is_equal(self) -> None:
-        actual = test_account_request.copy()
-        self.assertEqual(actual, test_account_request)
-
-    def test_result_is_not_same_id(self) -> None:
-        actual = test_account_request.copy()
-        self.assertNotEqual(id(actual), id(test_account_request))
 
 
 class TestFromDict(MigTestCase):
@@ -121,7 +113,7 @@ class TestFromDict(MigTestCase):
             }
         )
 
-        expected = test_account_request.copy()
+        expected = test_account_request()
         self.assertEqual(actual, expected)
 
     def test_returns_none_if_missing_fields(self) -> None:
@@ -152,7 +144,7 @@ class TestDistinguishedName(MigTestCase):
     """Unit test for AccountRequest.distinguished_name."""
 
     def test_returns_updated_distinguished_name(self):
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         accreq.email = "anotheremail@example.com"
 
         actual = accreq.distinguished_name
@@ -163,7 +155,7 @@ class TestDistinguishedName(MigTestCase):
         self.assertNotEqual(actual, not_expected)
 
     def test_returns_expected_distinguished_name(self) -> None:
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
 
         actual = accreq.distinguished_name
 
@@ -171,7 +163,7 @@ class TestDistinguishedName(MigTestCase):
         self.assertEqual(actual, expected)
 
     def test_returns_expected_with_gdp(self) -> None:
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
         accreq.gdp = "gdpval"
 
         actual = accreq.distinguished_name
@@ -184,7 +176,7 @@ class TestToMaskedDict(MigTestCase):
     """Unit test for AccountRequest.to_masked_dict."""
 
     def test_credentials_are_masked(self) -> None:
-        accreq = test_account_request.copy()
+        accreq = test_account_request()
 
         actual = accreq.to_masked_dict()
 
