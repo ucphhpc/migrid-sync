@@ -8,6 +8,9 @@ ifndef PY
 endif
 
 
+# TODO: enforce on more paths by default when ready, but limit to base compliant
+# ones now. If ENFORCE_CODE_QUALITY_PATHS=diff:origin/next is specified, use a
+# diff of changed files compared to origin/next.
 ifeq ($(strip $(ENFORCE_CODE_QUALITY_PATHS)),)
 	ENFORCE_CODE_QUALITY_PATHS = ./mig/__init__.py ./mig/lib ./tests
 else ifeq ($(strip $(ENFORCE_CODE_QUALITY_PATHS)),diff:origin/next)
