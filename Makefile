@@ -8,15 +8,14 @@ ifndef PY
 endif
 
 
-ifeq ($(strip $(ENFORCE_CODE_QUALITY_PATHS)),diff:origin/next)
+ifeq ($(strip $(ENFORCE_CODE_QUALITY_PATHS)),)
+	ENFORCE_CODE_QUALITY_PATHS = ./mig/__init__.py ./mig/lib ./tests
+else ifeq ($(strip $(ENFORCE_CODE_QUALITY_PATHS)),diff:origin/next)
 	override ENFORCE_CODE_QUALITY_PATHS = $(shell git diff --diff-filter=dux --name-only origin/next | grep '.py$$' | xargs)
 endif
 
-ifndef ENFORCE_CODE_QUALITY_PATHS
-	ENFORCE_CODE_QUALITY_PATHS = ./mig/__init__.py ./mig/lib ./tests
-endif
 
-
+LOCAL_PYTHON_BIN = './envhelp/lpython'
 ifdef PYTHON_BIN
 	LOCAL_PYTHON_BIN = $(PYTHON_BIN)
 else
@@ -54,6 +53,13 @@ help: info
 
 .PHONY: fmt
 fmt:
+	@echo "=== Paths selected for fmt ==="
+ifeq ($(ENFORCE_CODE_QUALITY_PATHS),)
+	@echo "No Paths selected"
+	@exit 0
+else
+	@echo "  $(ENFORCE_CODE_QUALITY_PATHS)"
+endif
 ifneq ($(MIG_ENV),'local')
 	@echo "unavailable outside local development environment"
 	@exit 1
@@ -83,6 +89,13 @@ format-python: dependencies
 .PHONY: lint
 # NOTE: use a single line-extended command to continue even if one part fails
 lint:
+	@echo "=== Paths selected for lint ==="
+ifeq ($(ENFORCE_CODE_QUALITY_PATHS),)
+	@echo "No Paths selected"
+	@exit 0
+else
+	@echo "  $(ENFORCE_CODE_QUALITY_PATHS)"
+endif
 ifneq ($(MIG_ENV),'local')
 	@echo "unavailable outside local development environment"
 	@exit 1
