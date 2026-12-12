@@ -26,11 +26,13 @@
 
 """Unit tests for custom jinja2 template filters."""
 
-from jinja2 import Environment, FunctionLoader
 from datetime import datetime
+
+from jinja2 import Environment, FunctionLoader
+
 from mig.lib.templates.filters import (
-    format_timestamp,
     add_custom_filters_to_environment,
+    format_timestamp,
 )
 from tests.support import MigTestCase
 
