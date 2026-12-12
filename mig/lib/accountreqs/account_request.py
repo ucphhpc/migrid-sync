@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # account_request - Definition and logic of account request records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -122,12 +121,6 @@ class AccountRequest:
             result["GDP"] = self.gdp
 
         return result
-
-    def copy(self) -> AccountRequest:
-        """Returns a copy of the account request."""
-        if accreq := AccountRequest.from_dict(self.to_dict()):
-            return accreq
-        raise ValueError("error copying AccountRequest")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountRequest | None:
