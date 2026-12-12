@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import Any
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
-from mig.lib.users.user import User
+from mig.lib.users.user import User, UserAccountStatus
 from mig.shared.defaults import user_db_filename
 from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump, load
@@ -45,6 +45,9 @@ TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
 def test_user(*, email: str = "external@example.com") -> User:
     return User(
+        unique_id="some-unique-id",
+        main_id=None,
+        short_id=None,
         country="DK",
         email=email,
         created=datetime(2020, 1, 1, 12, 0, 0),
@@ -54,11 +57,10 @@ def test_user(*, email: str = "external@example.com") -> User:
         openid_names=[],
         organization="Organization",
         organizational_unit="Unit",
-        path="",
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
+        status=UserAccountStatus.ACTIVE,
+        peer_dns=[],
         state="NA",
     )
 

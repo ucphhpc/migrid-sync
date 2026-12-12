@@ -59,6 +59,7 @@ class AccountRequest:
     peers_email: str
     state: str
     gdp: str | None = None
+    cap_expire: bool = True
 
     @property
     def distinguished_name(self) -> str:
@@ -98,6 +99,7 @@ class AccountRequest:
         """
 
         result = {
+            "cap_expire": self.cap_expire,
             "comment": self.comment,
             "country": self.country,
             "created": self.created.timestamp() if self.created else None,

@@ -39,6 +39,7 @@ TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
 
 def test_account_request() -> AccountRequest:
     return AccountRequest(
+        cap_expire=True,
         comment="A comment",
         country="DK",
         created=datetime(2020, 1, 1, 12, 0, 0),
@@ -66,6 +67,7 @@ class TestToDict(MigTestCase):
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),

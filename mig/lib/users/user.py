@@ -30,12 +30,23 @@ from __future__ import annotations
 import logging
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from enum import Enum
 from typing import Any
 
 from mig.shared.base import mask_creds
 from mig.shared.defaults import gdp_distinguished_field
 
 log = logging.getLogger(__name__)
+
+
+class UserAccountStatus(str, Enum):
+    """An Enum representing valid account states."""
+
+    ACTIVE = "active"
+    TEMPORAL = "temporal"
+    SUSPENDED = "suspended"
+    RETIRED = "retired"
+    LOCKED = "locked"
 
 
 @dataclass
@@ -53,12 +64,13 @@ class User:
     organizational_unit: str
     password: str
     password_hash: str
-    path: str | None
-    peers_full_name: str
-    peers_email: str
     state: str
+    status: UserAccountStatus
+    peer_dns: list[str]
     gdp: str | None = None
     unique_id: str | None = None
+    main_id: str | None = None
+    short_id: str | None = None
     roles: list[str] = field(default_factory=list)
 
     @property
@@ -79,11 +91,11 @@ class User:
             ("CN", self.full_name),
             ("emailAddress", self.email),
         ]:
-            dn += "/%s=%s" % (key, val or "NA")
+            dn += "/{key}={val}".format(key=key, val=val or "NA")
 
         gdp = self.gdp
         if gdp:
-            dn += "/%s=%s" % (gdp_distinguished_field, gdp)
+            dn += "/{key}={val}".format(key=gdp_distinguished_field, val=gdp)
 
         return dn
 
@@ -105,10 +117,10 @@ class User:
             "organizational_unit": self.organizational_unit,
             "password": self.password,
             "password_hash": self.password_hash,
-            "peers_email": self.peers_email,
-            "peers_full_name": self.peers_full_name,
             "state": self.state,
-            "path": self.path,
+            "peers": self.peer_dns,
+            "unique_id": self.unique_id,
+            "status": self.status.value,
             "role": " ".join(self.roles),
         }
 
@@ -118,16 +130,25 @@ class User:
         if self.gdp:
             result[gdp_distinguished_field] = self.gdp
 
+        if self.main_id:
+            result["main_id"] = self.main_id
+
+        if self.short_id:
+            result["short_id"] = self.short_id
+
         return result
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> User | None:
         """Create a user record from the given data dictionary.
 
-        Returns None if an exception if the data is not valid.
+        Returns None if the data is not valid.
         """
         try:
             return cls(
+                unique_id=data.get("unique_id"),
+                main_id=data.get("main_id"),
+                short_id=data.get("short_id"),
                 country=data["country"],
                 email=data["email"],
                 created=(
@@ -147,12 +168,10 @@ class User:
                 organizational_unit=data["organizational_unit"],
                 password=data.get("password", ""),
                 password_hash=data.get("password_hash", ""),
-                path=data.get("path", ""),
-                peers_email=data.get("peers_email", ""),
-                peers_full_name=data.get("peers_full_name", ""),
                 state=data.get("state", ""),
+                status=UserAccountStatus(data.get("status", "active")),
+                peer_dns=data.get("peers", []),
                 gdp=data.get(gdp_distinguished_field),
-                unique_id=data.get("unique_id"),
                 roles=data.get("role", "").split(),
             )
         except Exception as err:

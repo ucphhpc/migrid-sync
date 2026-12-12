@@ -42,7 +42,9 @@ from mig.lib.peers.storage import (
     list_peers_requested,
 )
 from mig.lib.reqinfo import RequestInfo, unlistify
+from mig.lib.users.create_user import create_user_from_account_request
 from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.lib.users.user import User
 
 
 def get_summary(
@@ -173,6 +175,39 @@ def post_reject(
         error="one or more errors occurred rejecting account requests",
         errors=errors,
         successes=successes,
+    )
+
+
+def post_create_user(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """
+    Request handler: POST /accountreqs/create_user
+    """
+    if not check_account_requests_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    # TODO: dependency injection
+    accreq_repo = AccountRequestRepository(configuration)
+    user_repo = UserRepository(configuration)
+
+    accreq_ids = request_info.arg_value("account_request_ids", list)
+
+    errors: dict[str, str] = {}
+    successes: list[str] = []
+    for accreq_id in accreq_ids:
+        error_or_user = create_user_from_account_request(
+            configuration, accreq_repo, user_repo, accreq_id
+        )
+        if isinstance(error_or_user, User):
+            successes.append(accreq_id)
+        else:
+            errors[accreq_id] = error_or_user
+
+    return create_handler_response(
+        400 if errors else 200, errors=errors, successes=successes
     )
 
 

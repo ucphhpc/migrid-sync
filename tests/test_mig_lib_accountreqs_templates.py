@@ -41,7 +41,7 @@ from mig.lib.accountreqs.templates import (
 from mig.lib.peers.storage import add_pending_peers_to_client
 from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository
-from mig.lib.users.user import User
+from mig.lib.users.user import User, UserAccountStatus
 from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
 from tests.support.usersupp import UserAssertMixin
@@ -90,13 +90,12 @@ def test_user(*, email: str = "external@example.com") -> User:
         openid_names=[],
         organization="Organization",
         organizational_unit="Unit",
-        path="",
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
         state="NA",
         roles=[],
+        status=UserAccountStatus.ACTIVE,
+        peer_dns=[],
     )
 
 
