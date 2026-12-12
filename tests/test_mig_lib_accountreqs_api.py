@@ -65,7 +65,6 @@ def test_account_request() -> AccountRequest:
     return AccountRequest(
         comment="A comment",
         country="DK",
-        created=datetime(2020, 1, 1, 12, 0, 0),
         email="external@example.com",
         expire=datetime(2021, 1, 1, 12, 0, 0),
         full_name="Full Name",
@@ -73,7 +72,6 @@ def test_account_request() -> AccountRequest:
         openid_names=[],
         organization="Organization",
         organizational_unit="Unit",
-        path="",
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
         peers_email="peer@unit.organization.edu",
@@ -369,7 +367,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         expected_message = REJECT_EMAIL_MESSAGE.format(
             reason="Reason to reject.",
             accreq_id=accreq_id,
-            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+            **accreq_reject.to_dict() | {"expire": "2021-01-01 12:00:00"}
         )
         expected_send_mail_args = (
             expected_recipients,
@@ -407,7 +405,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         expected_message = REJECT_EMAIL_MESSAGE.format(
             reason="No reason given.",
             accreq_id=accreq_id,
-            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+            **accreq_reject.to_dict() | {"expire": "2021-01-01 12:00:00"}
         )
         expected_send_mail_args = (
             expected_recipients,

@@ -43,7 +43,6 @@ def test_account_request() -> AccountRequest:
     return AccountRequest(
         comment="A comment",
         country="DK",
-        created=datetime(2020, 1, 1, 12, 0, 0),
         email="external@example.com",
         expire=datetime(2021, 1, 1, 12, 0, 0),
         full_name="Full Name",
@@ -51,7 +50,6 @@ def test_account_request() -> AccountRequest:
         openid_names=[],
         organization="Organization",
         organizational_unit="Unit",
-        path="",
         password=TEST_PASSWORD_SCRAMBLE,
         password_hash=TEST_PASSWORD_HASH,
         peers_email="peer@unit.organization.edu",

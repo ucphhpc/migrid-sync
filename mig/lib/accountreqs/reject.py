@@ -36,7 +36,7 @@ An account request created with this e-mail address was rejected.
 
 Rejected account request information:
   ID: {accreq_id}
-  Created: {created}
+  Expire: {expire}
   Full name: {full_name}
   E-mail: {email}
   Organization: {organization}
@@ -88,9 +88,9 @@ def reject_account_request(
         email_subject = REJECT_EMAIL_SUBJECT.format()
         email_message = REJECT_EMAIL_MESSAGE.format(
             accreq_id=accreq_id,
-            created=(
-                accreq.created.strftime("%Y-%m-%d %H:%M:%S")
-                if accreq.created
+            expire=(
+                accreq.expire.strftime("%Y-%m-%d %H:%M:%S")
+                if accreq.expire
                 else ""
             ),
             full_name=accreq.full_name,

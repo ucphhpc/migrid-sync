@@ -28,7 +28,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -38,13 +38,18 @@ from mig.shared.defaults import gdp_distinguished_field
 log = logging.getLogger(__name__)
 
 
+def _maybe_datetime(value: float | None) -> datetime | None:
+    if value is None:
+        return None
+    return datetime.fromtimestamp(value)
+
+
 @dataclass
 class AccountRequest:
     """An account request record."""
 
     comment: str
     country: str
-    created: datetime | None
     email: str
     expire: datetime | None
     full_name: str
@@ -54,10 +59,14 @@ class AccountRequest:
     organizational_unit: str | None
     password: str
     password_hash: str
-    path: str | None
     peers_full_name: str
     peers_email: str
     state: str
+    authorized: bool = False
+    accepted_terms: datetime | None = None
+    reset_token: str | None = None
+    auth: list[str] = field(default_factory=list)
+    invalid: list[str] = field(default_factory=list)
     gdp: str | None = None
     cap_expire: bool = True
 
@@ -102,7 +111,6 @@ class AccountRequest:
             "cap_expire": self.cap_expire,
             "comment": self.comment,
             "country": self.country,
-            "created": self.created.timestamp() if self.created else None,
             "distinguished_name": self.distinguished_name,
             "email": self.email,
             "expire": self.expire.timestamp() if self.expire else None,
@@ -116,8 +124,16 @@ class AccountRequest:
             "peers_email": self.peers_email,
             "peers_full_name": self.peers_full_name,
             "state": self.state,
-            "path": self.path,
+            "authorized": self.authorized,
+            "auth": self.auth,
+            "invalid": self.invalid,
         }
+
+        if self.reset_token:
+            result["reset_token"] = self.reset_token
+
+        if self.accepted_terms:
+            result["accepted_terms"] = self.accepted_terms.timestamp()
 
         if self.gdp:
             result["GDP"] = self.gdp
@@ -134,17 +150,8 @@ class AccountRequest:
             return cls(
                 comment=data["comment"],
                 country=data["country"],
-                created=(
-                    datetime.fromtimestamp(data["created"])
-                    if "created" in data and data["created"] is not None
-                    else None
-                ),
                 email=data["email"],
-                expire=(
-                    datetime.fromtimestamp(data["expire"])
-                    if "expire" in data and data["expire"] is not None
-                    else None
-                ),
+                expire=_maybe_datetime(data.get("expire")),
                 full_name=data["full_name"],
                 locality=data.get("locality"),
                 openid_names=data["openid_names"],
@@ -152,11 +159,15 @@ class AccountRequest:
                 organizational_unit=data.get("organizational_unit"),
                 password=data["password"],
                 password_hash=data["password_hash"],
-                path=data.get("path"),
                 peers_email=data["peers_email"],
                 peers_full_name=data["peers_full_name"],
                 state=data["state"],
                 gdp=data.get("GDP"),
+                reset_token=data.get("reset_token"),
+                accepted_terms=_maybe_datetime(data.get("accepted_terms")),
+                auth=data.get("auth", []),
+                authorized=data.get("authorized", False),
+                invalid=data.get("invalid", []),
             )
         except Exception as err:
             log.warning(
