@@ -27,8 +27,8 @@
 
 from datetime import datetime
 
-from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.lib.users.user import User, UserAccountStatus
+from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
 
 TEST_SALT = "12345678"
@@ -105,7 +105,7 @@ class TestFromDict(MigTestCase):
     def test_returns_expected_user(self) -> None:
         actual = User.from_dict(
             {
-                "unique_id": "a"*64,
+                "unique_id": "a" * 64,
                 "country": "DK",
                 "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),
                 "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",

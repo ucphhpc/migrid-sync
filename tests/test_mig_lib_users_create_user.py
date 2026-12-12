@@ -70,6 +70,7 @@ TEST_PEER_CONTACT = User(
     peer_dns=[],
 )
 
+
 def test_account_request() -> AccountRequest:
     return AccountRequest(
         comment="A comment",
@@ -127,9 +128,7 @@ class TestCreateUserFromAccountRequest(MigTestCase):
         add_accepted_peers_to_client(
             self.configuration,
             client_id=TEST_PEER_CONTACT.distinguished_name,
-            peers_dict={
-                accreq.distinguished_name: {"expire": TEST_EXPIRE}
-            },
+            peers_dict={accreq.distinguished_name: {"expire": TEST_EXPIRE}},
         )
 
         user = create_user_from_account_request(
