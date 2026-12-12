@@ -138,7 +138,7 @@ class TestPostForward(AccountRequestAPITestCase):
 
     def test_permission_denied_when_not_on_admin_list(self) -> None:
         actual = self.assert_account_request_wsgi_post(
-            "forward", TEST_NONADMIN_CLIENT_ID, account_request_ids=[]
+            "forward", TEST_NONADMIN_CLIENT_ID, accreq_ids=[]
         )
         expected = {
             "status": 403,
@@ -153,7 +153,7 @@ class TestPostForward(AccountRequestAPITestCase):
         actual = self.assert_account_request_wsgi_post(
             "forward",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[nonexisting_accreq_id],
+            accreq_ids=[nonexisting_accreq_id],
         )
 
         expected = {
@@ -175,7 +175,7 @@ class TestPostForward(AccountRequestAPITestCase):
         accreq_id = accreq_repo.save(accreq_forward)
 
         actual = self.assert_account_request_wsgi_post(
-            "forward", TEST_ADMIN_CLIENT_ID, account_request_ids=[accreq_id]
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
         )
 
         expected = {
@@ -192,7 +192,7 @@ class TestPostForward(AccountRequestAPITestCase):
         accreq_id = accreq_repo.save(accreq_forward)
 
         actual = self.assert_account_request_wsgi_post(
-            "forward", TEST_ADMIN_CLIENT_ID, account_request_ids=[accreq_id]
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
         )
 
         expected = {
@@ -214,7 +214,7 @@ class TestPostForward(AccountRequestAPITestCase):
         accreq_id = accreq_repo.save(accreq_forward)
 
         actual_response = self.assert_account_request_wsgi_post(
-            "forward", TEST_ADMIN_CLIENT_ID, account_request_ids=[accreq_id]
+            "forward", TEST_ADMIN_CLIENT_ID, accreq_ids=[accreq_id]
         )
         actual_requested = list_peers_requested(
             self.configuration, TEST_PEER_CONTACT_CLIENT_ID
@@ -233,7 +233,7 @@ class TestPostForward(AccountRequestAPITestCase):
         actual = self.assert_account_request_wsgi_post(
             "forward",
             TEST_ADMIN_CLIENT_ID,
-            account_request_ids=["invalid/account/request"],
+            accreq_ids=["invalid/account/request"],
         )
 
         expected = {
@@ -247,7 +247,7 @@ class TestPostForward(AccountRequestAPITestCase):
         actual = self.assert_account_request_wsgi_post(
             "forward",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[],
+            accreq_ids=[],
         )
 
         expected = {
@@ -284,7 +284,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[nonexisting_accreq_id],
+            accreq_ids=[nonexisting_accreq_id],
         )
 
         expected = {
@@ -307,7 +307,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[accreq_id],
+            accreq_ids=[accreq_id],
         )
 
         expected = {
@@ -328,7 +328,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual_response = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[accreq_id],
+            accreq_ids=[accreq_id],
         )
         actual_read = accreq_repo.read_all()
 
@@ -352,7 +352,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[accreq_id],
+            accreq_ids=[accreq_id],
             reject_reason="Reason to reject.",
         )
         expected = {
@@ -391,7 +391,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[accreq_id],
+            accreq_ids=[accreq_id],
         )
         expected = {
             "status": 200,
@@ -425,7 +425,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             TEST_ADMIN_CLIENT_ID,
-            account_request_ids=["invalid/account/request"],
+            accreq_ids=["invalid/account/request"],
         )
 
         expected = {
@@ -439,7 +439,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
         actual = self.assert_account_request_wsgi_post(
             "reject",
             mig_user_dn=TEST_ADMIN_CLIENT_ID,
-            account_request_ids=[],
+            accreq_ids=[],
         )
         expected = {
             "status": 400,
