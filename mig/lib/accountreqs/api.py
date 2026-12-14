@@ -217,20 +217,20 @@ def post_reject(
     if reject_reason and not validate_reject_reason(reject_reason):
         return create_handler_response(400, error="invalid reject reason given")
 
-    errors: dict[str, list[str]] = {}
+    errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        accreq_errors = reject_account_request(
+        reject_error = reject_account_request(
             configuration,
             accreq_repo,
             user_repo,
             accreq_id=accreq_id,
             reason=reject_reason,
         )
-        if accreq_errors:
-            errors[accreq_id] = accreq_errors
-        else:
+        if reject_error is None:
             successes.append(accreq_id)
+        else:
+            errors[accreq_id] = reject_error
 
     return create_handler_response(
         status=400 if errors else 200,

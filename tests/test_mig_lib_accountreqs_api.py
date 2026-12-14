@@ -294,9 +294,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             "status": 400,
             "error": "one or more errors occurred rejecting account requests",
             "data": {
-                "errors": {
-                    nonexisting_accreq_id: ["account request not found"]
-                },
+                "errors": {nonexisting_accreq_id: "account request not found"},
                 "successes": [],
             },
         }

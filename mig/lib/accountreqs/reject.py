@@ -25,6 +25,8 @@
 
 """Rejection of account requests."""
 
+from __future__ import annotations
+
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
@@ -62,7 +64,7 @@ def reject_account_request(
     *,
     accreq_id: str,
     reason: str,
-) -> list[str]:
+) -> str | None:
     """Reject the given account request.
 
     Args:
@@ -73,51 +75,48 @@ def reject_account_request(
         reason: The reason for rejecting the account request.
 
     Returns:
-        A list of errors that occurred during the rejection.
+        None if succesful, and a string with an error message if an error
+        occurred.
     """
-    errors: list[str] = []
-
     accreq = accreq_repo.read(accreq_id)
     if accreq is None:
-        errors.append("account request not found")
-        return errors
+        return "account request not found"
 
     peer_contacts = user_repo.search(UserSearchFilter(accreq.peers_email))
-    if not peer_contacts:
-        errors.append("no valid peer contact found")
-
-    _send_reject_emails(
+    send_error = _send_reject_emails(
         configuration,
-        errors=errors,
         accreq_id=accreq_id,
         accreq=accreq,
         peer_contacts=peer_contacts,
         reason=reason,
     )
+    if send_error:
+        return send_error
 
     try:
         accreq_repo.remove(accreq_id)
     except FileNotFoundError:
-        errors.append("account request not found")
-        return errors
+        return "account request not found"
     except Exception:
-        errors.append("error removing account request")
+        return "error removing account request"
 
-    return errors
+    return None
 
 
 def _send_reject_emails(
     configuration: object,
     *,
-    errors: list[str],
     accreq_id: str,
     accreq: AccountRequest,
     peer_contacts: list[User],
     reason: str,
-) -> None:
+) -> str | None:
     """Sends reject e-mails to found peer contacts, the requesting peer, and the
-    admin e-mail. Adds errors to the given error list if e-mail sending fails
-    for any of these.
+    admin e-mail, and returning an error string if an error occurred.
+
+    Returns:
+        None if succesful, and a string with an error message if an error
+        occurred.
     """
     email_subject, email_message = _format_reject_email(
         configuration, accreq_id, accreq, reason
@@ -127,22 +126,22 @@ def _send_reject_emails(
         if not send_email(
             configuration, peer_contact.email, email_subject, email_message
         ):
-            errors.append(
-                "failed to send e-mail to peer contact {}".format(
-                    peer_contact.email
-                )
+            return "failed to send e-mail to peer contact {}".format(
+                peer_contact.email
             )
 
     if not send_email(
         configuration, accreq.email, email_subject, email_message
     ):
-        errors.append(
-            "failed to send e-mail to requesting peer {}".format(accreq.email)
+        return "failed to send e-mail to requesting peer {}".format(
+            accreq.email
         )
 
     admin_email = configuration.admin_email
     if not send_email(configuration, admin_email, email_subject, email_message):
-        errors.append("failed to send e-mail to admin {}".format(admin_email))
+        return "failed to send e-mail to admin {}".format(admin_email)
+
+    return None
 
 
 def _format_reject_email(
