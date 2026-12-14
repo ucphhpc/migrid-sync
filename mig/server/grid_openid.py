@@ -1650,10 +1650,13 @@ inconsistent session state.
         self.writeUserHeader()
         self.send_header('Set-Cookie', self.__format_retry_url_for_cookie())
         self.send_header('Content-type', 'text/html')
-        self.end_headers()
         page_template = openid_page_template(configuration, head_extras)
         # NOTE: socket write expects byte strings
-        self.wfile.write(force_utf8(page_template % fill_helpers))
+        body_bytes = force_utf8(page_template % fill_helpers)
+        # We need to send Content-Length as e.g. curl 8.9.0+ chokes if missing
+        self.send_header('Content-Length', str(len(body_bytes)))
+        self.end_headers()
+        self.wfile.write(body_bytes)
 
 
 def limited_accept(self, *args, **kwargs):

@@ -98,7 +98,7 @@ jobs:
           # Make sure we can find migrid modules
           export PYTHONPATH="$PWD:$PYTHONPATH"
           echo "Lint changed code files: ${CHANGED_PY_FILES}"
-          [ -z "${CHANGED_PY_FILES}" ] || make PYTHON_BIN=python3 lint-python LINT_ENFORCE_DIRS="${CHANGED_PY_FILES}"
+          [ -z "${CHANGED_PY_FILES}" ] || make PYTHON_BIN=python3 lint-python ENFORCE_CODE_QUALITY_PATHS="${CHANGED_PY_FILES}"
       # TODO: drop the next ones when make lint works and handle all linting there
       - name: Lint with pylint
         run: |
@@ -171,7 +171,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           # NOTE: include tests here as they should be fully python3 compatible
           echo "Lint changed code files: ${CHANGED_PY_FILES}"
-          [ -z "${CHANGED_PY_FILES}" ] || make PYTHON_BIN=python3 lint-python LINT_ENFORCE_DIRS="${CHANGED_PY_FILES}"
+          [ -z "${CHANGED_PY_FILES}" ] || make PYTHON_BIN=python3 lint-python ENFORCE_CODE_QUALITY_PATHS="${CHANGED_PY_FILES}"
       # TODO: drop the next ones when make lint works and handle all linting there
       - name: Lint with pylint
         run: |
