@@ -1,4 +1,11 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
 # Public security reporting info in line with https://securitytxt.org/
+
+# Canonical URL(s) of this file
+Canonical: https://www.migrid.org/.well-known/security.txt
+Canonical: https://dk-www.migrid.org/.well-known/security.txt
 
 # Our security reporting and inquiry email address
 Contact: mailto:security@migrid.org
@@ -9,13 +16,28 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
+# NOTE: the unsigned version of this file gets signed with either key using:
+# gpg --clearsign --local-user KEYID --output security-X.txt security-X.txt.unsigned
 Encryption: https://www.migrid.org/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
-Preferred-Languages: en,dk
+# We understand security reports and inquiries in English and Danish
+Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://www.migrid.org/.well-known/security-disclosure-policy.txt
+-----BEGIN PGP SIGNATURE-----
 
-# Signature of this file generated with one of the above keys
-Signature: https://www.migrid.org/.well-known/security.txt.asc
+iQIzBAEBCgAdFiEE+Df4UxZ9k6UlwvauG4BXky+yA74FAmsNdSQACgkQG4BXky+y
+A76b+RAAgVSh5HvcDFn5nRUxpeHotq2+Zby/3OonYXZ8yQVLyjkCIo2KfzyuQa35
+tOL0PoSUmvzTQm2ohSY1BQCUBklf/O7mWhE9UFBTylDMYNRFddQsktfRfAKJd6/H
+PFCPfqxfEYgyes4puWV207QWUTTLBGkofigF/wGrUd2bmKtBUtjzvh1MZOFaUbNH
+8eum1sbJ/1AEvrGm3n8Rtlhd2760saR0YuDjqY1vAM+8bsNThoVvdJvDHWZnBZp2
+7okWFbmVLqqJMfKEBGcXLbBtXFDzvS6FdC2z4gutX8KzGeVSehULd/bGnH7xhntd
+06bpCSI/P4FptbQxLF/Psg8JjV7TtZ8DG1/D5dGnBIIwOcmy/gTDXhc9I68tkzQA
+RV5EUR2JAt2Wo+/DkBscCnZxrMP6BCoKcL1dw+2yUT1z7ngwypuWdl6JkKVaSBG6
+bziGa1im7PdsqonnDJSXeEm0VaIzaK/UU8n/WtwLvsSVoQnqaQ/AIMrG4XsrrJIT
+5SO5/DhsvaemCgHKdVItzZUf944d/+ksIS62ZkC/B+6mAsEdwnKds78mJWRdcKbL
+VnLs1+q00xiKbtQlS+no270JZrjhc+0holuGr6xmxj/dNSXPmUhSskI5bNhdQQY9
+p8Mb61gBxFiPO7irAT+yn8Grnm/4MgimGAo6mwfv1JFqf5/8sNo=
+=lK76
+-----END PGP SIGNATURE-----

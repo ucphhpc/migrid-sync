@@ -36,7 +36,7 @@ import re
 import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
-from typing import Optional
+from getopt import getopt
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +103,7 @@ BLOCK_WRAP_FORMAT = """
 */
 """
 
-COMPLETE_MESSAGE = """Added license headers to code in %r
+COMPLETE_MESSAGE = """Added license headers to code in {target!r}
 
 Don't forget to include COPYING file in root of source, e.g. run:
 wget -O COPYING http://www.gnu.org/licenses/gpl2.txt
@@ -210,8 +210,7 @@ def parse_file(
     logger.debug("trying to parse module header of %r", path)
 
     preamble = read_head_lines(path, preamble_lines, None)
-    header_lines: list[str] = []
-    block_lines: Optional[int] = None
+    block_lines: int | None = None
     if block_wrap:
         block_lines, header_lines = _parse_block_wrap(preamble)
     else:
@@ -382,9 +381,11 @@ def _parse_header_consume_empty_lines(header_lines: list[str], ptr: int) -> int:
 
 def add_header(
     path: str,
+    *,
     explicit_border: bool = True,
     block_wrap: bool = False,
     force_update: bool = False,
+    create_backup: bool = True,
 ) -> None:
     """
     Add the required copyright and license header to module in path.
@@ -411,9 +412,11 @@ def add_header(
         return
 
     module_lines = read_file_lines(path, None)
-    if not write_file_lines(module_lines, path + BACKUP_SUFFIX, None):
+    if create_backup and not write_file_lines(
+        module_lines, path + BACKUP_SUFFIX, None
+    ):
         logger.warning("Failed to create backup of %s - skip!", path)
-        return False
+        return
 
     header.underlay(PROJ_CONSTS)
     header.module_name = os.path.basename(path).removesuffix(".py")
@@ -446,37 +449,133 @@ def add_header(
 
 def find_matching_project_pattern(
     src_path: str, mig_code_base: str
-) -> Optional[str]:
+) -> str | None:
     """For the given source path, find any matching project pattern."""
     for pattern in list_code_files():
         pattern = os.path.normpath(
             os.path.join(mig_code_base, CODE_ROOT, pattern)
         )
-        # logger.debug("Testing %s against %s", src_path, pattern)
         if src_path == pattern or fnmatch.fnmatch(src_path, pattern):
             return pattern
-        # else:
-        # logger.debug("Source path %s does not match %s", src_path, pattern)
     return None
 
 
-def main(argv: list[str], environ: Optional[Mapping[str, str]] = None) -> None:
+def usage(name: str = "addheader.py") -> None:
+    """Usage help"""
+
+    print("""Usage: {name} [OPTIONS...] [TARGET]
+Add license headers to source code files.
+
+TARGET defaults to CWD.
+
+OPTIONS may be one or more of:
+   -h, --help                  Display this message.
+   -f, --force                 Force updates even to modules that already have license
+                               headers.
+   -m, --mig-code-base=TARGET  The root of the migrid sync repository tree.
+                               Defaults to TARGET if not specified.
+   -l, --log-level=WARNING     The log level to use while adding headers.  
+   --ignore=REGEX              A regex pattern specifying files under TARGET to
+                               ignore. if --select is also given, --ignore is
+                               applied after --select.
+   --select=REGEX              A regex pattern specifying files under TARGET to
+                               select, ignoring all others. If --ignore is also
+                               given, --select is applied first.
+""".format(name=name))
+
+
+@dataclass
+class Options:
+    """Options to configure the behaviour of the addheader script."""
+
+    target: str
+    mig_code_base: str
+    log_level: str = "WARNING"
+    force_update: bool = False
+    skip_backup: bool = False
+    ignore: re.Pattern | None = None
+    select: re.Pattern | None = None
+
+
+def _parse_options(args: list[str]) -> Options:
+    opts, args = getopt(
+        args,
+        "hfm:l:",
+        [
+            "help",
+            "mig-code-base=",
+            "skip-backup",
+            "log-level=",
+            "force",
+            "select=",
+            "ignore=",
+        ],
+    )
+
+    if any(opt in ("-h", "--help") for opt, _ in opts):
+        usage()
+        sys.exit(0)
+
+    target = os.path.abspath(args[0] if args else os.getcwd())
+    parsed = Options(target=target, mig_code_base=target)
+
+    if len(args) > 1:
+        print(
+            "WARNING: more than one target specified, only using {!r}.".format(
+                parsed.target
+            )
+        )
+
+    if not os.path.isdir(target):
+        print(
+            "Error: TARGET must be a directory but {!r} was not".format(target)
+        )
+        usage()
+        sys.exit(1)
+
+    try:
+        for opt, value in opts:
+            if opt in ("-f", "--force"):
+                parsed.force_update = True
+            elif opt in ("-l", "--log-level"):
+                parsed.log_level = value.strip().upper()
+            elif opt in ("-m", "--mig-code-base"):
+                parsed.mig_code_base = os.path.abspath(value)
+                if not os.path.isdir(parsed.mig_code_base):
+                    raise Exception(
+                        "-m/--mig-code-base must be a directory but {!r} is "
+                        "not".format(parsed.mig_code_base)
+                    )
+            elif opt == "--skip-backup":
+                parsed.skip_backup = True
+            elif opt == "--ignore":
+                try:
+                    parsed.ignore = re.compile(value)
+                except Exception as err:
+                    raise Exception(
+                        "Error compiling --ignore regex: {!r}".format(err)
+                    ) from err
+            elif opt == "--select":
+                try:
+                    parsed.select = re.compile(value)
+                except Exception as err:
+                    raise Exception(
+                        "Error compiling --select regex: {!r}".format(err)
+                    ) from err
+    except Exception as err:
+        print("Error: {!s}\n".format(err))
+        usage()
+        sys.exit(1)
+
+    return parsed
+
+
+def main(argv: list[str]) -> None:
     """Run header addition for given argv."""
+    opts = _parse_options(argv[1:])
+    logging.basicConfig(level=opts.log_level)
 
-    environ = environ or {}
-    logging.basicConfig(level=environ.get("LOG_LEVEL", "warning").upper())
-
-    target = os.getcwd()
-    if len(argv) > 1:
-        target = os.path.abspath(argv[1])
-
-    mig_code_base = target
-    if len(argv) > 2:
-        mig_code_base = os.path.abspath(argv[2])
-
-    force_update = environ.get("ADDHEADER_FORCE_UPDATE", "").upper() == "TRUE"
-
-    for root, _, files in os.walk(target):
+    for root, _, files in os.walk(opts.target):
         # skip all dot dirs - they are from repos etc and _not_ jobs
         if root.find(os.sep + ".") != -1:
             continue
@@ -489,7 +588,15 @@ def main(argv: list[str], environ: Optional[Mapping[str, str]] = None) -> None:
             if src_path.endswith(BACKUP_SUFFIX):
                 continue
 
-            pattern = find_matching_project_pattern(src_path, mig_code_base)
+            if opts.select and not opts.select.match(src_path):
+                continue
+
+            if opts.ignore and opts.ignore.match(src_path):
+                continue
+
+            pattern = find_matching_project_pattern(
+                src_path, opts.mig_code_base
+            )
             if pattern is None:
                 continue
 
@@ -497,11 +604,12 @@ def main(argv: list[str], environ: Optional[Mapping[str, str]] = None) -> None:
             add_header(
                 src_path,
                 block_wrap=src_path.endswith(".js"),
-                force_update=force_update,
+                force_update=opts.force_update,
+                create_backup=not opts.skip_backup,
             )
 
-    print(COMPLETE_MESSAGE % target)
+    print(COMPLETE_MESSAGE.format(target=opts.target))
 
 
 if __name__ == "__main__":
-    main(sys.argv, os.environ)
+    main(sys.argv)

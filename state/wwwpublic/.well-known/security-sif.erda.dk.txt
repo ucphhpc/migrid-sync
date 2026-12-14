@@ -1,4 +1,11 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
 # Public security reporting info in line with https://securitytxt.org/
+
+# Canonical URL(s) of this file
+Canonical: https://sif.ku.dk/.well-known/security.txt
+Canonical: https://sif-www.erda.dk/.well-known/security.txt
 
 # Our security reporting and inquiry email address
 Contact: mailto:security@sif.erda.dk
@@ -9,13 +16,28 @@ Expires: 2031-12-31T22:59:00.000Z
 # Our PGP/GPG public keys(s) concatenated
 # Rehr key fingerprint: 480B F846 E5C3 7AA9 8997 82DA AC53 263C 217C 0799
 # Bardino key fingerprint: F837 F853 167D 93A5 25C2 F6AE 1B80 5793 2FB2 03BE
+# NOTE: the unsigned version of this file gets signed with either key using:
+# gpg --clearsign --local-user KEYID --output security-X.txt security-X.txt.unsigned
 Encryption: https://sif.ku.dk/.well-known/security-pub-keys.txt
 
-# We understand security reports and inquiries in English and Danish 
-Preferred-Languages: en,dk
+# We understand security reports and inquiries in English and Danish
+Preferred-Languages: en, da
 
 # Our responsible disclosure policy
 Policy: https://sif.ku.dk/.well-known/security-disclosure-policy.txt
+-----BEGIN PGP SIGNATURE-----
 
-# Signature of this file generated with one of the above keys
-Signature: https://sif.ku.dk/.well-known/security.txt.asc
+iQIzBAEBCgAdFiEE+Df4UxZ9k6UlwvauG4BXky+yA74FAmsNdRMACgkQG4BXky+y
+A7689g//WYsVenfEk4Q4elsglobG2ENo8tLbymGJQviepX7A+S83vnzSgCJT0sd8
+b0lMPhTmrCILQK2DQr/wh8FzLEyOSJJPVgklyZB+AZMzuHzbx03Js88FrWgDJ4Kj
+2m9rUMFMrTmZKMABt6HMkovmgQjm0UFusC2HCCw1w48lCf7CNmkMRRwgeeneAi77
+tUQZCOVRvyXB5Q345oyFOSXgENGZ5CxkBEMDSTjFaYCGZGzOhUq4lN7Cms7UGD12
+WM8lyCGd+ajAKHQ0tAQX1RRMBKCMLY6Gafpa8zfu107jnn+qesKaSqMdbny3+33h
+hN00bXGh3KjouREfC5/9FXxmw+y8381V4mqqZ9nG4LVhhE+m5ulXtU2LbfwyzVXn
+ZQHUSIRFtupLEPTraHZMxkZNqQJmRRyhhczQJkfrub7UE4+DG/+eHZo0Q7oD+oHm
+JERH7R1BaPG+/UrO5Rkv3iIubW1b3Mn1RIohxo5tp0Jc7yKczZUmrylGe1PgsqPk
+yWPOUJESr4IwR/hb5U+rWiBYZLViy+19CyNe29ZDdx/RI3Cxl1f6EO5zS3gqDkKQ
+sR9sIJjltJwBMgtswUSgCjVkE7NYgUxbOg0QqqTkLCVVuEUy5VOPtDDgiemqukGN
+XvJnNlxg6E0qq5poNQR04fkc/EU4Kij3gqNnjQhbEhf7knflaKs=
+=3brJ
+-----END PGP SIGNATURE-----
