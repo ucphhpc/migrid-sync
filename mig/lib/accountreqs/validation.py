@@ -25,7 +25,11 @@
 
 """Implements validation functions for the account requests API."""
 
-from mig.shared.safeinput import InputException, valid_account_request_id
+from mig.shared.safeinput import (
+    InputException,
+    valid_account_request_id,
+    valid_plain_text,
+)
 
 
 def validate_account_request_ids(accreq_ids: list[str]) -> bool:
@@ -53,6 +57,23 @@ def validate_account_request_id(accreq_id: str) -> bool:
     """
     try:
         valid_account_request_id(accreq_id)
+    except InputException:
+        return False
+    else:
+        return True
+
+
+def validate_reject_reason(reject_reason: str) -> bool:
+    """Validate the given reject reason, as plain text, and limit its length.
+
+    Args:
+        reject_reason: The reject reason.
+
+    Return:
+        True if the reject reason is valid, False otherwise.
+    """
+    try:
+        valid_plain_text(reject_reason, max_length=4096)
     except InputException:
         return False
     else:

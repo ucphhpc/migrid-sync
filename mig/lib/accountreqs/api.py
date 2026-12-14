@@ -32,7 +32,10 @@ from typing import Any
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
 from mig.lib.accountreqs.reject import reject_account_request
-from mig.lib.accountreqs.validation import validate_account_request_ids
+from mig.lib.accountreqs.validation import (
+    validate_account_request_ids,
+    validate_reject_reason,
+)
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.peers.storage import (
     add_pending_peers_to_client,
@@ -211,6 +214,8 @@ def post_reject(
     reject_reason = (
         request_info.arg_value("reject_reason", str) or "No reason given."
     )
+    if reject_reason and not validate_reject_reason(reject_reason):
+        return create_handler_response(400, error="invalid reject reason given")
 
     errors: dict[str, list[str]] = {}
     successes: list[str] = []
