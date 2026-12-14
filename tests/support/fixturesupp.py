@@ -111,6 +111,12 @@ def _hints_apply_array_of_tuples(value, modifier):
     return [tuple(x) for x in value]
 
 
+def _hints_apply_bytes(value, modifier):
+    """Converts a string value into encoded utf-8 bytes."""
+    assert modifier is None
+    return bytes(value, encoding="utf-8")
+
+
 def _hints_apply_today_relative(value, modifier):
     """
     Geneate a time value by applying a declared delta to today's date.
@@ -253,6 +259,7 @@ _HINTS_APPLIERS_ARGLESS = {
 
 # hints applicable to the conversion of attributes during fixture loading
 _FIXTUREFILE_APPLIERS_ATTRIBUTES = {
+    "bytes": _hints_apply_bytes,
     "array_of_tuples": _hints_apply_array_of_tuples,
     "today_relative": _hints_apply_today_relative,
     "today_relative_date": _hints_apply_today_relative_date,

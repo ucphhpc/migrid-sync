@@ -29,13 +29,11 @@ from __future__ import annotations  # support of PEP 604 in Python 3.9
 
 from collections.abc import Callable
 from configparser import ConfigParser
+from dataclasses import asdict
 from typing import Any, TextIO
 
 from mig.shared.compat import SimpleNamespace
-from mig.shared.configuration import (
-    _CONFIGURATION_ARGUMENTS,
-    _CONFIGURATION_PROPERTIES,
-)
+from mig.shared.configuration import _CONFIGURATION_ARGUMENTS, Configuration
 from tests.support.loggersupp import FakeLogger
 
 
@@ -53,7 +51,7 @@ def _generate_namespace_kwargs():
     their default values suitable for use in fabricating a namespace.
     """
 
-    properties_and_defaults = dict(_CONFIGURATION_PROPERTIES)
+    properties_and_defaults = dict(asdict(Configuration()))
     properties_and_defaults["logger"] = None
     return properties_and_defaults
 

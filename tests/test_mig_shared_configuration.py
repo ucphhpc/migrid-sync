@@ -30,10 +30,10 @@
 import inspect
 import os
 import unittest
+from dataclasses import fields
 
 from mig.shared.configuration import (
     _CONFIGURATION_ARGUMENTS,
-    _CONFIGURATION_PROPERTIES,
     Configuration,
     fix_missing,
 )
@@ -53,7 +53,9 @@ class MigSharedConfiguration__static_definitions(MigTestCase):
     """Coverage of the static definitions underlying Configuration objects."""
 
     def test_consistent_parameters(self):
-        configuration_defaults_keys = set(_CONFIGURATION_PROPERTIES.keys())
+        configuration_defaults_keys = set(
+            field.name for field in fields(Configuration)
+        )
         mismatched = _CONFIGURATION_ARGUMENTS - configuration_defaults_keys
 
         self.assertEqual(
@@ -88,7 +90,9 @@ class MigSharedConfiguration__incomplete_configurations(MigTestCase):
 
         # check it is now a valid configuration
         try:
-            Configuration(conf_file, skip_log=True, disable_auth_log=True)
+            Configuration.load_config(
+                conf_file, skip_log=True, disable_auth_log=True
+            )
         except Exception as exc:
             self.assertFalse(True, "should not be reached")
 
@@ -100,7 +104,7 @@ class MigSharedConfiguration__incomplete_configurations(MigTestCase):
             pass
 
         fix_missing(conf_file, user="testuser", fqdn="testhost", print=noop)
-        fixed_configuration = Configuration(
+        fixed_configuration = Configuration.load_config(
             conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -135,7 +139,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--customised.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -146,7 +150,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--customised.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -161,7 +165,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--customised.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -173,7 +177,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--customised.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -189,7 +193,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         test_conf_section_dir = os.path.join("tests", "data", "MiGserver.d")
 
         self.assertTrue(os.path.isdir(test_conf_section_dir))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -206,7 +210,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -226,7 +230,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -259,7 +263,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -281,7 +285,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -329,7 +333,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -369,7 +373,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -394,7 +398,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         test_conf_section_file = os.path.join(test_conf_section_dir, "dummy")
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -415,7 +419,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -436,7 +440,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
         )
 
         self.assertTrue(os.path.isfile(test_conf_section_file))
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -453,7 +457,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--empty_templates.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -471,7 +475,7 @@ class MigSharedConfiguration__loaded_configurations(MigTestCase):
             TEST_DATA_DIR, "MiGserver--templates.conf"
         )
 
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             test_conf_file, skip_log=True, disable_auth_log=True
         )
 
@@ -493,7 +497,7 @@ class MigSharedConfiguration__new_instance(MigTestCase, FixtureAssertMixin):
             "mig_shared_configuration--new", fixture_format="json"
         )
 
-        configuration = Configuration(None)
+        configuration = Configuration.load_config(None)
         # TODO: the following work-around default values set for these on the
         #       instance that no longer make total sense but fiddling with them
         #       is better as a follow-up.
@@ -506,8 +510,8 @@ class MigSharedConfiguration__new_instance(MigTestCase, FixtureAssertMixin):
         prepared_fixture.assertAgainstFixture(actual_values)
 
     def test_object_isolation(self):
-        configuration_1 = Configuration(None)
-        configuration_2 = Configuration(None)
+        configuration_1 = Configuration.load_config(None)
+        configuration_2 = Configuration.load_config(None)
 
         # change one of the configuration objects
         configuration_1.default_page.append("foobar")
@@ -516,7 +520,7 @@ class MigSharedConfiguration__new_instance(MigTestCase, FixtureAssertMixin):
         self.assertEqual(configuration_2.default_page, [""])
 
     def test_structured_templates_defaults(self):
-        configuration = Configuration(
+        configuration = Configuration.load_config(
             None, skip_log=True, disable_auth_log=True
         )
 

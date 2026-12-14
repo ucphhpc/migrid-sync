@@ -36,10 +36,11 @@ class TestsSupportConfigsupp_FakeConfiguration(MigTestCase):
     """Check some basic behaviours of FakeConfiguration instances."""
 
     def test_consistent_parameters(self):
-        default_configuration = Configuration(None)
+        default_configuration = Configuration()
         fake_configuration = FakeConfiguration()
 
         self.maxDiff = None
+
         self.assertEqual(
             Configuration.to_dict(default_configuration),
             Configuration.to_dict(fake_configuration),

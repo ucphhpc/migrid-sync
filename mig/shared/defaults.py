@@ -33,6 +33,7 @@ import os
 import sys
 from builtins import zip
 from string import ascii_lowercase, ascii_uppercase, digits
+from typing import Literal
 
 MIG_BASE = os.path.realpath(os.path.join(os.path.dirname(__file__), "../.."))
 MIG_ENV = os.getenv("MIG_ENV", "default")
@@ -56,9 +57,12 @@ CODING_KINDS = (STR_KIND, FS_KIND) = ("__STR__", "__FS__")
 
 user_db_filename = "MiG-users.db"
 
-keyword_any = "ANY"
+keyword_auto_type = Literal["AUTO"]
+keyword_any_type = Literal["ANY"]
+
+keyword_any: keyword_any_type = "ANY"
 keyword_all = "ALL"
-keyword_auto = "AUTO"
+keyword_auto: keyword_auto_type = "AUTO"
 keyword_never = "NEVER"
 keyword_none = "NONE"
 keyword_unchanged = "UNCHANGED"
@@ -670,6 +674,34 @@ valid_gdp_anon_scripts = [
     "reqpwreset.py",
     "reqpwresetaction.py",
 ]
+
+GDP_SCRAMBLERS = [
+    "false",
+    "fernet",
+    "safe_encrypt",
+    "aesgcm",
+    "aes256_encrypt",
+    "aesgcm_static",
+    "simple_encrypt",
+    "md5",
+    "simple_hash",
+    "sha256",
+    "safe_hash",
+]
+
+# NOTE: default to sha256 hashing IDs in order to pseudonymize them in
+#       gdp logs and make it easy to 'forget' a user by simply
+#       discarding the original ID (in line with the GDPR concept of
+#       the 'right to be forgotten' if necessary).
+DEFAULT_GDP_ID_SCRAMBLE = "sha256"
+
+
+# NOTE: default to Fernet encrypt in order to completely hide any
+#       sensitive path metadata in gdp logs for anyone without the
+#       secret key stored on the site server. This is particularly
+#       convenient if gdp logs are broadcast to remote log servers
+#       with less restrictive operator access control policies.
+DEFAULT_GDP_PATH_SCRAMBLE = "fernet"
 
 # Maximum allowed workflow parameter sweep size
 MAX_SWEEP = 250
