@@ -25,6 +25,8 @@
 
 """Forwarding of account requests."""
 
+from __future__ import annotations
+
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.peers.storage import add_pending_peers_to_client
 from mig.lib.users.repository import UserRepository, UserSearchFilter
