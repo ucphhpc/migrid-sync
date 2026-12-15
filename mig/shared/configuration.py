@@ -500,7 +500,7 @@ def fix_missing(config_file, verbose=False, fqdn=None, user=None, print=print):
 
     modified = False
     for section, settings in _FIX_MISSING_DEFINITIONS.items():
-        if not section in config.sections():
+        if section not in config.sections():
             config.add_section(section)
 
         for option, value in settings.items():
@@ -2199,7 +2199,7 @@ location.""" % self.config_file)
             self.site_assets = "/assets"
         if config.has_option("SITE", "user_id_format"):
             self.site_user_id_format = config.get("SITE", "user_id_format")
-            if not self.site_user_id_format in valid_user_id_formats:
+            if self.site_user_id_format not in valid_user_id_formats:
                 logger.warning(
                     "invalid user_id_format %r - using default"
                     % self.site_user_id_format
@@ -2300,8 +2300,8 @@ location.""" % self.config_file)
         for page in self.site_default_menu:
             # Additional pages we want to exclude as default page
             if (
-                not page
-                in ["seafile", "settings", "setup", "logout"]
+                page
+                not in ["seafile", "settings", "setup", "logout"]
                 + self.default_page
             ):
                 self.default_page.append(page)
@@ -2566,7 +2566,7 @@ location.""" % self.config_file)
         __default_id_scramble = "sha256"
         if config.has_option("GLOBAL", "gdp_id_scramble"):
             _id_scramble = config.get("GLOBAL", "gdp_id_scramble").lower()
-            if not _id_scramble in __valid_scramblers:
+            if _id_scramble not in __valid_scramblers:
                 raise ValueError(
                     "Invalid gdp_id_scramble value: %s" % _id_scramble
                 )
@@ -2583,7 +2583,7 @@ location.""" % self.config_file)
         __default_path_scramble = "fernet"
         if config.has_option("GLOBAL", "gdp_path_scramble"):
             _path_scramble = config.get("GLOBAL", "gdp_path_scramble").lower()
-            if not _path_scramble in __valid_scramblers:
+            if _path_scramble not in __valid_scramblers:
                 raise ValueError(
                     "Invalid gdp_path_scramble value: %s" % _path_scramble
                 )
@@ -2625,7 +2625,7 @@ location.""" % self.config_file)
             transfers_from_str = config.get("SITE", "transfers_from")
             unique_transfers_from = []
             for i in transfers_from_str.split(" "):
-                if i and not i in unique_transfers_from:
+                if i and i not in unique_transfers_from:
                     unique_transfers_from.append(i)
             self.site_transfers_from = unique_transfers_from
         else:
@@ -2847,37 +2847,37 @@ location.""" % self.config_file)
                 if (
                     i == "migcert"
                     and mig_cert_url
-                    and not mig_cert_url in locations
+                    and mig_cert_url not in locations
                 ):
                     locations.append(mig_cert_url)
                 elif (
                     i == "extcert"
                     and ext_cert_url
-                    and not ext_cert_url in locations
+                    and ext_cert_url not in locations
                 ):
                     locations.append(ext_cert_url)
                 elif (
                     i == "migoid"
                     and mig_oid_url
-                    and not mig_oid_url in locations
+                    and mig_oid_url not in locations
                 ):
                     locations.append(mig_oid_url)
                 elif (
                     i == "extoid"
                     and ext_oid_url
-                    and not ext_oid_url in locations
+                    and ext_oid_url not in locations
                 ):
                     locations.append(ext_oid_url)
                 elif (
                     i == "migoidc"
                     and mig_oidc_url
-                    and not mig_oidc_url in locations
+                    and mig_oidc_url not in locations
                 ):
                     locations.append(mig_oidc_url)
                 elif (
                     i == "extoidc"
                     and ext_oidc_url
-                    and not ext_oidc_url in locations
+                    and ext_oidc_url not in locations
                 ):
                     locations.append(ext_oidc_url)
             self.myfiles_py_location = " ".join(locations)
