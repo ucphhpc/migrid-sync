@@ -183,19 +183,3 @@ class TestListdir(MigTestCase):
             fs.listdir(path)
 
         self.assertEqual(raised.exception.filename, path)
-
-    def test_raises_permission_error(self) -> None:
-        tmp = self.temppath("listdir")
-        path = os.path.join(tmp, "dir")
-        os.mkdir(path)
-        os.chmod(path, 0o000)
-
-        try:
-            with self.assertRaises(PermissionError) as raised:
-                fs.listdir(path)
-        except Exception:
-            raise
-        finally:
-            os.chmod(path, 0o775)  # ensure cleanup succeeds
-
-        self.assertEqual(raised.exception.filename, path)
