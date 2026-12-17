@@ -205,7 +205,8 @@ unittest: dependencies testconfig
 
 .PHONY: coverage
 coverage: dependencies testconfig
-	@$(LOCAL_PYTHON_BIN) -m coverage run -m unittest discover -s tests/
+	@$(LOCAL_PYTHON_BIN) -m coverage run --source mig,bin,sbin -m unittest \
+		discover -s tests/
 	@$(LOCAL_PYTHON_BIN) -m coverage lcov
 	@$(LOCAL_PYTHON_BIN) -m coverage report
 
