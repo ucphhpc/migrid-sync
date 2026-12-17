@@ -25,9 +25,12 @@
 
 """The fs package encapsulates file system functionality."""
 
-from .directory import makedirs, mkdir
+from .directory import listdir, makedirs, mkdir
+from .file import remove
 
 __all__ = [
+    "listdir",
     "mkdir",
     "makedirs",
+    "remove",
 ]

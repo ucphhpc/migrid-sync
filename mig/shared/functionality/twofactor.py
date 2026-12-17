@@ -113,12 +113,11 @@ def main(client_id, user_arguments_dict, environ=None):
     var_filters = {}
     # NOTE: args get URL-encoded which e.g. translates '@' to %40' and breaks
     #       email address verification for authenticated renew links in expire
-    #       warning emails. The same happens for any accented chars in peer
-    #       full names for those renew links. Therefore we manually unquote any
-    #       such values here.
-    # TODO: integrate extend account access and change pw buttons on user pages
-    #       e.g. in a Profile tab at Settings and link to that in expire mails.
-    for name in ('email', 'peers_email', 'peers_full_name', ):
+    #       warning emails. The same happens for any space or accented chars in
+    #       full names e.g. for those renew links or space in vgrid_name or
+    #       organization. So we manually unquote any such values here.
+    for name in ('email', 'full_name', 'peers_email', 'peers_full_name',
+                 'vgrid_name', 'organization', ):
         if name in all_args:
             var_filters[name] = unquote
     (validate_status, accepted) = validate_input(user_arguments_dict,

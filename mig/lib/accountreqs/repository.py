@@ -32,7 +32,7 @@ import logging
 import os
 from typing import Any
 
-from mig.lib.fs import makedirs
+from mig.lib import fs
 from mig.shared.accountreq import save_account_request
 from mig.shared.fileio import unpickle
 from mig.shared.serial import load
@@ -57,7 +57,7 @@ class AccountRequestRepository:
 
     def _initialize_directory(self) -> None:
         try:
-            makedirs(self._cfg.user_pending, exist_ok=True)
+            fs.makedirs(self._cfg.user_pending, exist_ok=True)
         except Exception:
             log.exception(
                 "Error creating account requests repository storage "
@@ -111,7 +111,7 @@ class AccountRequestRepository:
         :param accreq_id: The ID of the account request to remove.
         """
         try:
-            os.remove(os.path.join(self._cfg.user_pending, accreq_id))
+            fs.remove(os.path.join(self._cfg.user_pending, accreq_id))
         except Exception:
             log.exception(
                 "Error occurred removing account request %r", accreq_id
@@ -125,7 +125,7 @@ class AccountRequestRepository:
         :return: All account requests.
         """
         try:
-            accreq_ids: list[str] = os.listdir(self._cfg.user_pending)
+            accreq_ids: list[str] = fs.listdir(self._cfg.user_pending)
         except Exception as err:
             log.exception(
                 "Error occurred reading all account requests: %r", err

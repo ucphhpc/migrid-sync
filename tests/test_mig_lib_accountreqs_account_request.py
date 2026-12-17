@@ -53,6 +53,7 @@ test_account_request = AccountRequest(
     peers_email="peer@unit.organization.edu",
     peers_full_name="Peer Contact Full Name",
     state="NA",
+    auth=["migoid"],
 )
 
 
@@ -81,6 +82,7 @@ class TestToDict(MigTestCase):
             "peers_email": "peer@unit.organization.edu",
             "peers_full_name": "Peer Contact Full Name",
             "state": "NA",
+            "auth": ["migoid"],
         }
 
         self.assertEqual(actual, expected)
@@ -121,6 +123,7 @@ class TestFromDict(MigTestCase):
                 "peers_email": "peer@unit.organization.edu",
                 "peers_full_name": "Peer Contact Full Name",
                 "state": "NA",
+                "auth": ["migoid"],
             }
         )
 
@@ -147,6 +150,7 @@ class TestFromDict(MigTestCase):
                 "peers_email": "peer@unit.organization.edu",
                 "peers_full_name": "Peer Contact Full Name",
                 "state": "NA",
+                "auth": ["migoid"],
             }
         )
 
