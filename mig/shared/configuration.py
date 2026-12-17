@@ -1123,7 +1123,7 @@ class Configuration:
         *,
         verbose: bool = False,
         skip_log: bool = False,
-        disable_auth_log: bool = False
+        disable_auth_log: bool = False,
     ) -> "Configuration":
         configuration = Configuration(config_file=config_path)
         if config_path is not None:
@@ -1141,7 +1141,7 @@ class Configuration:
         *,
         verbose: bool,
         skip_log: bool = False,
-        disable_auth_log: bool = False
+        disable_auth_log: bool = False,
     ) -> None:
         if not os.path.isfile(config_path):
             print("""Could not find your configuration file (%s). You might
