@@ -102,8 +102,11 @@ def get_configuration_object(
         skip_log = True
         disable_auth_log = True
 
-    configuration = Configuration(
-        _config_file, False, skip_log, disable_auth_log
+    configuration = Configuration.load_config(
+        _config_file,
+        verbose=False,
+        skip_log=skip_log,
+        disable_auth_log=disable_auth_log,
     )
     return RuntimeConfiguration(configuration)
 

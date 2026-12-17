@@ -1,5 +1,4 @@
 #!/usr/bin/python
-# -*- coding: utf-8 -*-
 #
 # --- BEGIN_HEADER ---
 #
@@ -28,13 +27,14 @@
 
 """Configuration class"""
 
-from __future__ import absolute_import, print_function
+from __future__ import annotations
 
 import base64
 import copy
 import datetime
 import functools
 import inspect
+import logging
 import os
 import pwd
 import re
@@ -42,10 +42,19 @@ import socket
 import sys
 import time
 from builtins import object, range
+from dataclasses import dataclass, field, fields
 from enum import Enum
 from types import SimpleNamespace
+from typing import Any, Iterable
 
 from future import standard_library
+
+from mig.shared.defaults import (
+    DEFAULT_GDP_ID_SCRAMBLE,
+    DEFAULT_GDP_PATH_SCRAMBLE,
+    GDP_SCRAMBLERS,
+    keyword_auto_type,
+)
 
 # Init future py2/3 compatibility helpers
 
@@ -107,6 +116,7 @@ _CONFIGURATION_NOFORWARD_KEYS = set(
         "skip_log",
         "verbose",
         "logger",
+        "log_path",
         "_divisions",
     ]
 )
@@ -552,378 +562,599 @@ class NativeConfigParser(ConfigParser):
         return force_native_str(ConfigParser.get(self, *args, **kwargs))
 
 
-# TODO: this static definition is incomplete with many properties being
-#       dynamically assigned to Configuration objects at the point they are
-#       loaded - expand these as code that makes use of those properties comes
-#       under test with the ultimate goal that this becomes exhaustive
-_CONFIGURATION_PROPERTIES = {
-    # Optional conf options with default values
-    "state_path": os.path.expanduser("~/state"),
-    "mig_path": os.path.expanduser("~/mig"),
-    "certs_path": os.path.expanduser("~/certs"),
-    # Mandatory conf options
-    "mrsl_files_dir": "",
-    "re_files_dir": "",
-    "re_pending_dir": "",
-    "log_dir": "",
-    "re_home": "",
-    "grid_stdin": "",
-    "im_notify_stdin": "",
-    "gridstat_files_dir": "",
-    "mig_server_home": "",
-    "mig_code_base": "",
-    "server_fqdn": "",
-    "support_email": "",
-    "admin_email": "",
-    "admin_list": "",
-    "ca_fqdn": "",
-    "ca_smtp": "",
-    "ca_user": "mig-ca",
-    "resource_home": "",
-    "short_title": "MiG",
-    "vgrid_home": "",
-    "vgrid_public_base": "",
-    "vgrid_private_base": "",
-    "vgrid_files_home": "",
-    "vgrid_files_readonly": "",
-    "vgrid_files_writable": "",
-    "vgrid_owners": "owners",
-    "vgrid_members": "members",
-    "vgrid_resources": "resources",
-    "vgrid_triggers": "triggers",
-    "vgrid_settings": "settings",
-    "vgrid_workflow_job_queue": "workflowjobqueue",
-    "vgrid_sharelinks": "sharelinks",
-    "vgrid_monitor": "monitor",
-    "resource_pending": "",
-    "user_pending": "",
-    "webserver_home": "",
-    "user_home": "",
-    "user_settings": "",
-    "user_db_home": "",
-    "user_cache": "",
-    "user_messages": "",
-    "freeze_home": "",
-    "freeze_tape": "",
-    "sharelink_home": "",
-    "events_home": "",
-    "twofactor_home": "",
-    "gdp_home": "",
-    "workflows_home": "",
-    "workflows_db_home": "",
-    "notify_home": "",
-    "seafile_mount": "",
-    "openid_store": "",
-    "sitestats_home": "",
-    "quota_home": "",
-    "workflows_vgrid_tasks_home": "",
-    "workflows_vgrid_patterns_home": "",
-    "workflows_vgrid_recipes_home": "",
-    "workflows_vgrid_history_home": "",
-    "site_user_id_format": DEFAULT_USER_ID_FORMAT,
-    "site_autolaunch_page": "",
-    "site_landing_page": "",
-    "site_skin": "",
-    "site_collaboration_links": "",
-    "site_vgrid_links": [],
-    "site_default_vgrid_links": [],
-    "site_advanced_vgrid_links": [],
-    "site_vgrid_creators": [("distinguished_name", ".*")],
-    "site_vgrid_managers": [("distinguished_name", ".*")],
-    "site_vgrid_label": "VGrid",
-    "site_cloud_access": [("distinguished_name", ".*")],
-    # Allowed signup and login methods in prioritized order,
-    "site_signup_methods": ["extcert"],
-    "site_login_methods": ["extcert"],
-    "site_signup_hint": "",
-    "site_signup_prefilter": [("email", ".*")],
-    "site_peers_prefilter": [("peers_email", ".*")],
-    "site_peers_permit": [("distinguished_name", ".*")],
-    "site_peers_notice": "",
-    # TODO: switch to CSRF_FULL when rpc and scripts are ready?
-    # Default to medium CSRF protection for now to protect all web access
-    "site_csrf_protection": CSRF_MEDIUM,
-    # Default to POLICY_MEDIUM to avoid reduce risk of dictionary attacks etc.
-    "site_password_policy": POLICY_MEDIUM,
-    "site_password_legacy_policy": False,
-    "site_password_cracklib": False,
-    # Salt values which are undonditionally populated on configuration load
-    "site_crypto_salt": "",
-    "site_password_salt": "",
-    "site_digest_salt": "",
-    "site_extra_userpage_scripts": "",
-    "site_extra_userpage_styles": "",
-    "hg_path": "",
-    "hgweb_scripts": "",
-    "trac_admin_path": "",
-    "trac_ini_path": "",
-    "trac_id_field": "",
-    "smtp_server": "",
-    "smtp_sender": "",
-    "smtp_send_as_user": False,
-    "smtp_reply_to": "",
-    "user_sftp_address": "",
-    "user_sftp_port": 2222,
-    "user_sftp_show_address": "",
-    "user_sftp_show_port": 2222,
-    "user_sftp_key": "",
-    "user_sftp_key_pub": "",
-    "user_sftp_key_md5": "",
-    "user_sftp_key_sha256": "",
-    "user_sftp_key_from_dns": False,
-    "user_sftp_auth": ["publickey", "password"],
-    "user_sftp_alias": "",
-    "user_sftp_log": "sftp.log",
-    "user_sftp_window_size": 0,
-    "user_sftp_max_packet_size": 0,
-    "user_sftp_max_sessions": -1,
-    "user_sftp_subsys_address": "",
-    "user_sftp_subsys_port": 22,
-    "user_sftp_subsys_log": "sftp-subsys.log",
-    "user_davs_address": "",
-    "user_davs_port": 4443,
-    "user_davs_show_address": "",
-    "user_davs_show_port": 4443,
-    "user_davs_key": "",
-    "user_davs_key_sha256": "",
-    "user_davs_auth": ["password"],
-    "user_davs_alias": "",
-    "user_davs_log": "davs.log",
-    "user_ftps_address": "",
-    "user_ftps_ctrl_port": 8021,
-    "user_ftps_pasv_ports": list(range(8100, 8400)),
-    "user_ftps_show_address": "",
-    "user_ftps_show_ctrl_port": 8021,
-    "user_ftps_key": "",
-    "user_ftps_key_sha256": "",
-    "user_ftps_auth": ["password"],
-    "user_ftps_alias": "",
-    "user_ftps_log": "ftps.log",
-    "user_seahub_url": "",
-    "user_seafile_url": "",
-    "user_seafile_auth": ["password"],
-    "user_seafile_alias": "",
-    "user_seafile_local_instance": False,
-    "user_seafile_ro_access": False,
-    "user_duplicati_protocols": keyword_auto,
-    "user_cloud_console_access": [],
-    "user_cloud_ssh_auth": ["publickey"],
-    "user_cloud_alias": "",
-    "user_openid_address": "",
-    "user_openid_port": 8443,
-    "user_openid_show_address": "",
-    "user_openid_show_port": 8443,
-    "user_openid_key": "",
-    "user_openid_auth": ["password"],
-    "user_openid_alias": "",
-    "user_openid_log": "openid.log",
-    "user_openid_enforce_expire": True,
-    "user_mig_oid_title": "",
-    "user_ext_oid_title": "",
-    "user_mig_oid_provider": "",
-    "user_mig_oid_provider_alias": "",
-    "user_ext_oid_provider": "",
-    "user_openid_providers": [],
-    "user_mig_oidc_title": "",
-    "user_ext_oidc_title": "",
-    "user_mig_oidc_provider": "",
-    "user_ext_oidc_provider": "",
-    "user_openidconnect_providers": [],
-    "user_ext_oidc_issuer": "",
-    "user_ext_oidc_audience": "",
-    "user_mig_cert_title": "",
-    "user_ext_cert_title": "",
-    "user_monitor_log": "monitor.log",
-    "user_sshmux_log": "sshmux.log",
-    "user_events_log": "events.log",
-    "user_cron_log": "cron.log",
-    "user_janitor_log": "janitor.log",
-    "user_transfers_log": "transfers.log",
-    "user_notify_log": "notify.log",
-    "user_auth_log": "auth.log",
-    "user_shared_dhparams": "",
-    "user_quota_log": "quota.log",
-    "user_accounting_log": "accounting.log",
-    "user_imnotify_address": "",
-    "user_imnotify_port": 6667,
-    "user_imnotify_channel": "",
-    "user_imnotify_username": "",
-    "user_imnotify_password": "",
-    "user_imnotify_log": "imnotify.log",
-    "user_chkuserroot_log": "chkchroot.log",
-    "user_chksidroot_log": "chkchroot.log",
-    "server_home": "",
-    "jupyter_mount_files_dir": "",
-    "sessid_to_mrsl_link_home": "",
-    "sessid_to_jupyter_mount_link_home": "",
-    "mig_system_files": "",
-    "mig_system_storage": "",
-    "mig_system_run": "",
-    "empty_job_name": "",
-    "migserver_http_url": "",
-    "migserver_https_url": "",
-    "migserver_public_url": "",
-    "migserver_public_alias_url": "",
-    "migserver_https_mig_cert_url": "",
-    "migserver_https_ext_cert_url": "",
-    "migserver_https_mig_oid_url": "",
-    "migserver_https_ext_oid_url": "",
-    "migserver_https_mig_oidc_url": "",
-    "migserver_https_ext_oidc_url": "",
-    "migserver_https_sid_url": "",
-    "sleep_period_for_empty_jobs": "",
-    "min_seconds_between_live_update_requests": 0,
-    "cputime_for_empty_jobs": 0,
-    "myfiles_py_location": "",
-    "public_key_file": "",
-    "wwwpublic": "",
-    "wwwserve_max_bytes": -1,
-    "enable_server_dist": False,
-    "sleep_secs": 0,
-    "sleep_update_totals": 0,
-    "slackperiod": 0,
-    "architectures": [],
-    "scriptlanguages": [],
-    "jobtypes": [],
-    "lrmstypes": [],
-    "storage_protocols": keyword_auto,
-    "server_cert": "",
-    "server_key": "",
-    "passphrase_file": "",
-    "ca_file": "",
-    "ca_dir": "",
-    "sched_alg": "FirstFit",
-    "expire_after": 86400,
-    "job_retries": 4,
-    "logfile": "",
-    "loglevel": "",
-    "logger_obj": None,
-    "logger": None,
-    "gdp_logger_obj": None,
-    "gdp_logger": None,
-    "auth_logger_obj": None,
-    "auth_logger": None,
-    "gdp_ref_map": {},
-    "peers": None,
-    # feasibility
-    "resource_seen_within_hours": 24,
-    "skip_validation": [],
-    "job_cond_green": [
-        "ARCHITECTURE",
-        "PLATFORM",
-        "RUNTIMEENVIRONMENT",
-        "VERIFYFILES",
-        "VGRID",
-    ],
-    "job_cond_yellow": ["DISK", "MEMORY", "CPUTIME"],
-    "job_cond_orange": ["CPUCOUNT", "NODECOUNT"],
-    "job_cond_red": [
-        "EXECUTABLES",
-        "INPUTFILES",
-        "REGISTERED",
-        "SEEN_WITHIN_X",
-    ],
-    "enable_suggest": False,
-    "suggest_threshold": "GREEN",
-    # Max number of jobs to migrate in each migration batch
-    "migrate_limit": 3,
-    # seconds before peer data expires
-    "expire_peer": 600,
-    "language": ["English"],
-    "user_interface": ["V3", "V2", "V4"],
-    "new_user_default_ui": keyword_auto,
-    "submitui": ["fields", "textarea", "files"],
-    # Init user default page with no selection to use site landing page
-    "default_page": [""],
-    # directory for usage records, initially None (means: do not generate)
-    "usage_record_dir": None,
-    "auto_add_cert_user": False,
-    "auto_add_oid_user": False,
-    "auto_add_oidc_user": False,
-    "auto_add_resource": False,
-    "auto_add_user_permit": [("distinguished_name", ".*")],
-    "auto_add_user_with_peer": [("distinguished_name", ".*")],
-    "auto_add_filter_method": "",
-    "auto_add_filter_fields": [],
-    "cloud_services": [],
-}
-
-
+@dataclass
 class Configuration:
     """Server configuration in parsed form."""
 
-    def __init__(
-        self, config_file, verbose=False, skip_log=False, disable_auth_log=False
-    ):
-        self.config_file = config_file
-        self.mig_server_id = None
-        # Explicitly init a few helpers hot-plugged and used in ways where it's
-        # less obvious if they are always guaranteed to already be initialized.
-        self.default_page = None
-        self.auth_logger_obj = None
-        self.gdp_logger_obj = None
-        self.logger_obj = None
-        self.logger = None
+    # Optional conf options with default values
+    state_path: str = field(
+        default_factory=lambda: os.path.expanduser("~/state")
+    )
+    mig_path: str = field(default_factory=lambda: os.path.expanduser("~/mig"))
+    certs_path: str = field(
+        default_factory=lambda: os.path.expanduser("~/certs")
+    )
 
-        # structured
-        self._divisions = {}
+    # Mandatory conf options
+    mig_server_id: str = ""
+    mrsl_files_dir: str = ""
+    re_files_dir: str = ""
+    re_pending_dir: str = ""
+    log_dir: str = ""
+    re_home: str = ""
+    grid_stdin: str = ""
+    im_notify_stdin: str = ""
+    gridstat_files_dir: str = ""
+    mig_server_home: str = ""
+    mig_code_base: str = ""
+    server_fqdn: str = ""
+    support_email: str = ""
+    admin_email: str = ""
+    admin_list: list[str] = field(default_factory=list)
+    ca_fqdn: str = ""
+    ca_smtp: str = ""
+    ca_user: str = "mig-ca"
+    resource_home: str = ""
+    site_title: str = ""
+    short_title: str = "MiG"
+    vgrid_home: str = ""
+    vgrid_public_base: str = ""
+    vgrid_private_base: str = ""
+    vgrid_files_home: str = ""
+    vgrid_files_readonly: str = ""
+    vgrid_files_writable: str = ""
+    vgrid_owners: str = "owners"
+    vgrid_members: str = "members"
+    vgrid_resources: str = "resources"
+    vgrid_triggers: str = "triggers"
+    vgrid_settings: str = "settings"
+    vgrid_workflow_job_queue: str = "workflowjobqueue"
+    vgrid_sharelinks: str = "sharelinks"
+    vgrid_monitor: str = "monitor"
+    resource_pending: str = ""
+    user_pending: str = ""
+    webserver_home: str = ""
+    user_home: str = ""
+    user_settings: str = ""
+    user_db_home: str = ""
+    user_cache: str = ""
+    user_messages: str = ""
+    freeze_home: str = ""
+    freeze_tape: str = ""
+    sharelink_home: str = ""
+    events_home: str = ""
+    twofactor_home: str = ""
+    gdp_home: str = ""
+    workflows_home: str = ""
+    workflows_db_home: str = ""
+    notify_home: str = ""
+    seafile_mount: str = ""
+    openid_store: str = ""
+    sitestats_home: str = ""
+    quota_home: str = ""
+    accounting_home: str = ""
+    workflows_vgrid_tasks_home: str = ""
+    workflows_vgrid_patterns_home: str = ""
+    workflows_vgrid_recipes_home: str = ""
+    workflows_vgrid_history_home: str = ""
+    site_user_id_format: str = DEFAULT_USER_ID_FORMAT
+    site_autolaunch_page: str = ""
+    site_landing_page: str = ""
+    site_skin: str = ""
+    site_collaboration_links: list[str] = field(
+        default_factory=lambda: ["default"]
+    )
+    site_vgrid_links: list[str] = field(default_factory=list)
+    site_default_vgrid_links: list[str] = field(default_factory=list)
+    site_advanced_vgrid_links: list[str] = field(default_factory=list)
+    site_vgrid_creators: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    site_vgrid_managers: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    site_vgrid_label: str = "VGrid"
+    site_cloud_access: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    # Allowed signup and login methods in prioritized order,
+    site_signup_methods: list[str] = field(default_factory=lambda: ["extcert"])
+    site_login_methods: list[str] = field(default_factory=lambda: ["extcert"])
+    site_signup_hint: str = ""
+    site_signup_prefilter: list[tuple[str, str]] = field(
+        default_factory=lambda: [("email", ".*")]
+    )
+    site_peers_prefilter: list[tuple[str, str]] = field(
+        default_factory=lambda: [("peers_email", ".*")]
+    )
+    site_peers_permit: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    site_peers_notice: str = ""
+    # TODO: switch to CSRF_FULL when rpc and scripts are ready?
+    # Default to medium CSRF protection for now to protect all web access
+    site_csrf_protection: str = CSRF_MEDIUM
+    # Default to POLICY_MEDIUM to avoid reduce risk of dictionary attacks etc.
+    site_password_policy: str = POLICY_MEDIUM
+    site_password_legacy_policy: bool = False
+    site_password_cracklib: bool = False
 
-        configuration_properties = copy.deepcopy(_CONFIGURATION_PROPERTIES)
+    # Salt values which are undonditionally populated on configuration load
+    site_crypto_salt: bytes = b""
+    site_password_salt: str = ""
+    site_digest_salt: bytes = b""
 
-        for k, v in configuration_properties.items():
-            setattr(self, k, v)
+    site_extra_userpage_scripts: str = ""
+    site_extra_userpage_styles: str = ""
+    hg_path: str = ""
+    hgweb_scripts: str = ""
+    trac_admin_path: str = ""
+    trac_ini_path: str = ""
+    trac_id_field: str = ""
+    smtp_server: str = ""
+    smtp_sender: str = ""
+    smtp_send_as_user: bool = False
+    smtp_reply_to: str = ""
+    user_sftp_address: str = ""
+    user_sftp_port: int = 2222
+    user_sftp_show_address: str = ""
+    user_sftp_show_port: int = 2222
+    user_sftp_key: str = ""
+    user_sftp_key_pub: str = ""
+    user_sftp_key_md5: str = ""
+    user_sftp_key_sha256: str = ""
+    user_sftp_key_from_dns: bool = False
+    user_sftp_auth: list[str] = field(
+        default_factory=lambda: ["publickey", "password"]
+    )
+    user_sftp_alias: str = ""
+    user_sftp_log: str = "sftp.log"
+    user_sftp_window_size: int = 0
+    user_sftp_max_packet_size: int = 0
+    user_sftp_max_sessions: int = -1
+    user_sftp_subsys_address: str = ""
+    user_sftp_subsys_port: int = 22
+    user_sftp_subsys_log: str = "sftp-subsys.log"
+    user_davs_address: str = ""
+    user_davs_port: int = 4443
+    user_davs_show_address: str = ""
+    user_davs_show_port: int = 4443
+    user_davs_key: str = ""
+    user_davs_key_sha256: str = ""
+    user_davs_auth: list[str] = field(default_factory=lambda: ["password"])
+    user_davs_alias: str = ""
+    user_davs_log: str = "davs.log"
+    user_ftps_address: str = ""
+    user_ftps_ctrl_port: int = 8021
+    user_ftps_pasv_ports: list[int] = field(
+        default_factory=lambda: list(range(8100, 8400))
+    )
+    user_ftps_show_address: str = ""
+    user_ftps_show_ctrl_port: int = 8021
+    user_ftps_key: str = ""
+    user_ftps_key_sha256: str = ""
+    user_ftps_auth: list[str] = field(default_factory=lambda: ["password"])
+    user_ftps_alias: str = ""
+    user_ftps_log: str = "ftps.log"
+    # Default to /seafile on same https base address
+    user_seahub_url: str = "/seafile"
+    user_seareg_url: str = ""
+    user_seafile_url: str = ""
+    user_seafile_auth: list[str] = field(default_factory=lambda: ["password"])
+    user_seafile_alias: str = ""
+    user_seafile_local_instance: bool = False
+    user_seafile_ro_access: bool = False
+    user_duplicati_protocols: list[str] | keyword_auto_type = keyword_auto
+    user_cloud_console_access: list[str] = field(default_factory=list)
+    user_cloud_ssh_auth: list[str] = field(
+        default_factory=lambda: ["publickey"]
+    )
+    user_cloud_alias: str = ""
+    user_openid_address: str = ""
+    user_openid_port: int = 8443
+    user_openid_show_address: str = ""
+    user_openid_show_port: int = 8443
+    user_openid_key: str = ""
+    user_openid_auth: list[str] = field(default_factory=lambda: ["password"])
+    user_openid_alias: str = ""
+    user_openid_log: str = "openid.log"
+    user_openid_enforce_expire: bool = True
+    user_mig_oid_title: str = ""
+    user_ext_oid_title: str = ""
+    user_mig_oid_provider: str = ""
+    user_mig_oid_provider_alias: str = ""
+    user_ext_oid_provider: str = ""
+    user_openid_providers: list[str] = field(default_factory=list)
+    user_mig_oidc_title: str = ""
+    user_ext_oidc_title: str = ""
+    user_mig_oidc_provider: str = ""
+    user_ext_oidc_provider: str = ""
+    user_openidconnect_providers: list[str] = field(default_factory=list)
+    user_ext_oidc_issuer: str = ""
+    user_ext_oidc_audience: str = ""
+    user_mig_cert_title: str = ""
+    user_ext_cert_title: str = ""
+    user_monitor_log: str = "monitor.log"
+    user_sshmux_log: str = "sshmux.log"
+    user_events_log: str = "events.log"
+    user_cron_log: str = "cron.log"
+    user_janitor_log: str = "janitor.log"
+    user_transfers_log: str = "transfers.log"
+    user_notify_log: str = "notify.log"
+    user_auth_log: str | None = "auth.log"
+    user_shared_dhparams: str = ""
+    user_quota_log: str = "quota.log"
+    user_accounting_log: str = "accounting.log"
+    user_imnotify_address: str = ""
+    user_imnotify_port: int = 6667
+    user_imnotify_channel: str = ""
+    user_imnotify_username: str = ""
+    user_imnotify_password: str = ""
+    user_imnotify_log: str = "imnotify.log"
+    user_chkuserroot_log: str = "chkchroot.log"
+    user_chksidroot_log: str = "chkchroot.log"
+    server_home: str = ""
+    jupyter_mount_files_dir: str = ""
+    sessid_to_mrsl_link_home: str = ""
+    sessid_to_jupyter_mount_link_home: str = ""
+    mig_system_files: str = ""
+    mig_system_storage: str = ""
+    mig_system_run: str = ""
+    empty_job_name: str = ""
+    migserver_http_url: str = ""
+    migserver_https_url: str = ""
+    migserver_public_url: str = ""
+    migserver_public_alias_url: str = ""
+    migserver_https_mig_cert_url: str = ""
+    migserver_https_ext_cert_url: str = ""
+    migserver_https_mig_oid_url: str = ""
+    migserver_https_ext_oid_url: str = ""
+    migserver_https_mig_oidc_url: str = ""
+    migserver_https_ext_oidc_url: str = ""
+    migserver_https_sid_url: str = ""
+    sleep_period_for_empty_jobs: str = ""
+    min_seconds_between_live_update_requests: int = 0
+    cputime_for_empty_jobs: int = 0
+    myfiles_py_location: str = ""
+    public_key_file: str = ""
+    wwwpublic: str = ""
+    wwwserve_max_bytes: int = -1
+    enable_server_dist: bool = False
+    sleep_secs: int = 0
+    sleep_update_totals: int = 0
+    slackperiod: int = 0
+    architectures: list[str] = field(default_factory=list)
+    scriptlanguages: list[str] = field(default_factory=list)
+    jobtypes: list[str] = field(default_factory=list)
+    lrmstypes: list[str] = field(default_factory=list)
+    storage_protocols: list[str] | keyword_auto_type = keyword_auto
+    server_cert: str = ""
+    server_key: str = ""
+    passphrase_file: str = ""
+    ca_file: str = ""
+    ca_dir: str = ""
+    sched_alg: str = "FirstFit"
+    expire_after: int = 86400
+    job_retries: int = 4
+    logfile: str = ""
+    loglevel: str = ""
 
-        if config_file is not None:
-            self.reload_config(
-                verbose,
-                skip_log,
+    gdp_ref_map: dict[str, Any] = field(default_factory=dict)
+    peers: dict[str, Any] | None = None
+
+    # feasibility
+    resource_seen_within_hours: int = 24
+    skip_validation: list[str] = field(default_factory=list)
+    job_cond_green: list[str] = field(
+        default_factory=lambda: [
+            "ARCHITECTURE",
+            "PLATFORM",
+            "RUNTIMEENVIRONMENT",
+            "VERIFYFILES",
+            "VGRID",
+        ]
+    )
+    job_cond_yellow: list[str] = field(
+        default_factory=lambda: ["DISK", "MEMORY", "CPUTIME"]
+    )
+    job_cond_orange: list[str] = field(
+        default_factory=lambda: ["CPUCOUNT", "NODECOUNT"]
+    )
+    job_cond_red: list[str] = field(
+        default_factory=lambda: [
+            "EXECUTABLES",
+            "INPUTFILES",
+            "REGISTERED",
+            "SEEN_WITHIN_X",
+        ]
+    )
+    enable_suggest: bool = False
+    suggest_threshold: str = "GREEN"
+
+    # Max number of jobs to migrate in each migration batch
+    migrate_limit: int = 3
+
+    # seconds before peer data expires
+    expire_peer: int = 600
+    language: list[str] = field(default_factory=lambda: ["English"])
+    user_interface: list[str] = field(
+        default_factory=lambda: ["V3", "V2", "V4"]
+    )
+    new_user_default_ui: str = keyword_auto
+    submitui: list[str] = field(
+        default_factory=lambda: ["fields", "textarea", "files"]
+    )
+
+    # Init user default page with no selection to use site landing page
+    default_page: list[str] = field(default_factory=lambda: [""])
+
+    # directory for usage records, initially None (means: do not generate)
+    usage_record_dir: dict[str, Any] | None = None
+
+    auto_add_cert_user: bool = False
+    auto_add_oid_user: bool = False
+    auto_add_oidc_user: bool = False
+    auto_add_resource: bool = False
+    auto_add_user_permit: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    auto_add_user_with_peer: list[tuple[str, str]] = field(
+        default_factory=lambda: [("distinguished_name", ".*")]
+    )
+    auto_add_filter_method: str = ""
+    auto_add_filter_fields: list[str] = field(default_factory=list)
+
+    cloud_services: list[dict[str, Any]] = field(default_factory=list)
+
+    # other configuration options
+    include_sections: str = ""
+
+    site_enable_migadmin: bool = False
+    site_migadmin_view_access: list[str] = field(
+        default_factory=lambda: [keyword_any]
+    )
+    site_migadmin_act_access: list[str] = field(
+        default_factory=lambda: [keyword_any]
+    )
+    site_enable_peers: bool = False
+    site_peers_mandatory: bool = False
+    site_peers_explicit_fields: list[str] = field(default_factory=list)
+    site_peers_contact_hint: str = (
+        "employed and authorized to invite you as peer"
+    )
+    site_enable_jobs: bool = True
+    site_enable_resources: bool = True
+    site_enable_workflows: bool = False
+    site_enable_workflow_history: bool = False
+    site_enable_events: bool = True
+    site_enable_sftp: bool = False
+    site_enable_sftp_subsys: bool = False
+
+    site_enable_davs: bool = False
+    site_enable_davs_legacy_tls: bool = False
+    site_enable_ftps_legacy_tls: bool = False
+    site_enable_ftps: bool = False
+    site_enable_seafile: bool = False
+    site_enable_put: bool = False
+
+    site_enable_duplicati: bool = False
+    site_enable_cloud: bool = False
+    site_enable_gravatars: bool = True
+    site_io_account_expire: bool = False
+    site_enable_twofactor: bool = False
+    site_twofactor_mandatory_protos: list[str] = field(default_factory=list)
+    site_twofactor_strict_address: bool = False
+    site_twofactor_auth_apps: Iterable[str] = field(default_factory=list)
+    site_enable_crontab: bool = False
+    site_enable_janitor: bool = False
+    site_enable_notify: bool = False
+    site_enable_imnotify: bool = False
+    site_enable_user_messages: bool = False
+    site_enable_openid: bool = False
+    site_enable_openid_legacy_tls: bool = False
+    site_enable_sshmux: bool = True
+
+    notify_protocols: list[str] = field(default_factory=list)
+    site_enable_jupyter: bool = False
+
+    jupyter_services: list[dict[str, Any]] = field(default_factory=list)
+    res_default_mount_re = "SSHFS-2.X-1"
+    quota_backend: str | None = None
+    quota_update_interval: int | None = None
+    quota_user_limit: int | None = None
+    quota_vgrid_limit: int | None = None
+    accounting_update_interval: int | None = None
+    site_images = "/images"
+    site_assets = "/assets"
+    site_autolaunch_page = "/cgi-bin/autolaunch.py"
+    site_landing_page = "/cgi-bin/home.py"
+    site_skin = "migrid-basic"
+    site_skin_base: str = ""
+    site_user_redirect = "/cert_redirect"
+    site_base_menu: list[str] = field(default_factory=lambda: ["default"])
+    site_default_menu: list[str] = field(
+        default_factory=lambda: [
+            "home",
+            "files",
+            "submitjob",
+            "jobs",
+            "resources",
+            "vgrids",
+            "downloads",
+            "runtimeenvs",
+            "people",
+            "settings",
+            "setup",
+            "crontab",
+            "account",
+            "docs",
+            "logout",
+        ]
+    )
+    site_simple_menu: list[str] = field(
+        default_factory=lambda: [
+            "home",
+            "files",
+            "vgrids",
+            "settings",
+            "logout",
+        ]
+    )
+    site_advanced_menu: list[str] = field(
+        default_factory=lambda: [
+            "home",
+            "submitjob",
+            "files",
+            "jobs",
+            "vgrids",
+            "resources",
+            "downloads",
+            "runtimeenvs",
+            "people",
+            "settings",
+            "setup",
+            "crontab",
+            "docs",
+            "logout",
+        ]
+    )
+    site_user_menu: list[str] = field(default_factory=list)
+    site_vgrid_links: list[str] = field(
+        default_factory=lambda: [
+            "files",
+            "web",
+            "tracker",
+            "workflows",
+            "monitor",
+        ]
+    )
+
+    site_extra_userpage_scripts: list[str] = field(default_factory=list)
+    site_extra_userpage_styles: list[str] = field(default_factory=list)
+    site_script_deps: list[str] = field(default_factory=list)
+    site_external_doc: str = "https://github.com/ucphhpc/migrid-sync/wiki"
+    site_enable_wsgi: bool = False
+    site_enable_widgets: bool = False
+    site_enable_styling: bool = False
+    site_user_css: str = ""
+    site_enable_griddk: bool = False
+    site_enable_freeze: bool = False
+    site_permanent_freeze: list[str] = field(
+        default_factory=lambda: list(freeze_flavors)
+    )
+    site_freeze_admins: list[str] = field(default_factory=list)
+    site_freeze_to_tape: str = ""
+    site_freeze_doi_url: str = ""
+    site_freeze_doi_url_field: str = "landingpage"
+    site_freeze_doi_text: str = ""
+    site_enable_sharelinks: bool = False
+    site_sharelink_length: int = 10
+    site_enable_quota: bool = False
+    site_enable_accounting: bool = False
+    site_enable_transfers: bool = False
+    site_enable_gdp: bool = False
+
+    gdp_id_scramble: str = DEFAULT_GDP_ID_SCRAMBLE
+    # Fall back to default
+    gdp_path_scramble: str = DEFAULT_GDP_PATH_SCRAMBLE
+    gdp_email_notify: bool = True
+    gdp_data_categories: list[str] = field(default_factory=list)
+    site_enable_put: bool = False
+    site_transfers_from: list[str] = field(default_factory=list)
+    site_transfer_log: str = "transfer.log"
+    site_support_snippet_url: str = "/public/support-snippet.html"
+    site_about_snippet_url: str = "/public/about-snippet.html"
+    site_tips_snippet_url: str = "/public/tips-snippet.html"
+    site_status_url: str = "/public/status.html"
+    site_enable_sitestatus: bool = True
+    site_status_events: str = "/public/status-events.json"
+    site_status_system_match: list[str] = field(
+        default_factory=lambda: [keyword_any]
+    )
+    site_security_scanners: list[str] = field(default_factory=list)
+    site_gpg_passphrase: str | None = None
+    site_swrepo_url: str = ""
+    site_default_css: str = ""
+    site_static_css: str = ""
+    site_custom_css: str = ""
+    site_fav_icon: str = ""
+    site_logo_left: str = ""
+    site_logo_center = "Minimum intrusion Grid"
+    site_logo_right: str = ""
+    site_support_text: str = ""
+    site_support_image: str = ""
+    site_privacy_text: str = ""
+    site_privacy_image: str = ""
+    site_privacy_image: str = ""
+    site_credits_text: str = (
+        '2003-%d, <a href="http://%s">The MiG Project</a>'
+        % (
+            datetime.datetime.now().year,
+            "www.migrid.org",
+        )
+    )
+    site_credits_image: str = ""
+    site_datasafety_link: str = ""
+    site_datasafety_text: str = ""
+    site_enable_styles: bool = False
+    cert_valid_days = cert_valid_days
+    oid_valid_days = oid_valid_days
+    oidc_valid_days = oid_valid_days
+    generic_valid_days = generic_valid_days
+
+    nordugrid_cert: str | None = None
+    nordugrid_key: str | None = None
+    nordugrid_proxy: str | None = None
+
+    # non configuration attributes
+    config_file: str = ""
+    logger_obj: Logger | None = None
+    logger: logging.Logger | None = None
+    gdp_logger_obj: Logger | None = None
+    gdp_logger: logging.Logger | None = None
+    auth_logger_obj: Logger | None = None
+    auth_logger: logging.Logger | None = None
+    log_path: str | None = None
+    _divisions: dict[str, SimpleNamespace] = field(default_factory=dict)
+
+    @staticmethod
+    def load_config(
+        config_path: str | None,
+        *,
+        verbose: bool = False,
+        skip_log: bool = False,
+        disable_auth_log: bool = False,
+    ) -> "Configuration":
+        configuration = Configuration(config_file=config_path)
+        if config_path is not None:
+            configuration.reload_config(
+                config_path,
+                verbose=verbose,
+                skip_log=skip_log,
                 disable_auth_log=disable_auth_log,
-                _config_file=config_file,
             )
+        return configuration
 
     def reload_config(
-        self, verbose, skip_log=False, disable_auth_log=False, _config_file=None
-    ):
-        """Re-read and parse configuration file. Optional skip_log arg
-        initializes default logger(s) to use the NullHandler in order to
-        avoid uninitialized log while not really touching log files or causing
-        stdio output. It is mainly used to disable logging to mig.log from
-        grid_X daemons, which already set up their own per-daemon log for the
-        purpose.
-        The optional disable_auth_log is a workaround ONLY to be used inside a
-        few unit tests where auth.log is really only in the way. It should
-        NEVER be set in code used for production.
-        """
-
-        _config_file = _config_file or self.config_file
-        assert _config_file is not None
-
-        _logger = getattr(self, "logger", None)
-        if _logger:
-            _logger.info("reloading configuration and reopening log")
-
-        try:
-            config_file_is_path = os.path.isfile(_config_file)
-        except TypeError:
-            config_file_is_path = False
-
-        if config_file_is_path:
-            self.config_file = _config_file
-        else:
+        self,
+        config_path: str,
+        *,
+        verbose: bool,
+        skip_log: bool = False,
+        disable_auth_log: bool = False,
+    ) -> None:
+        if not os.path.isfile(config_path):
             print("""Could not find your configuration file (%s). You might
 need to point the MIG_CONF environment to your actual MiGserver.conf
-location.""" % self.config_file)
+location.""" % config_path)
             raise IOError
 
         # IMPORTANT: for python 2 and 3 compat config.get string type
         config = NativeConfigParser()
-        config.read([self.config_file])
-
-        # print "expanding config paths"
+        config.read([config_path])
 
         # Expand all paths once and for all to allow '~' in config paths
         # NB! expanduser does not properly honor seteuid - must force it to
-
         os.environ["HOME"] = pwd.getpwuid(os.geteuid())[5]
 
         for key, val in config.items("GLOBAL"):
@@ -935,9 +1166,7 @@ location.""" % self.config_file)
             self.logfile = config.get("GLOBAL", "logfile")
             self.loglevel = config.get("GLOBAL", "loglevel")
         except:
-
             # Fall back to file in current dir
-
             self.log_dir = "."
             self.logfile = "mig.log"
             self.loglevel = "info"
@@ -950,15 +1179,13 @@ location.""" % self.config_file)
                 print("logging to:", self.log_path, "; level:", self.loglevel)
 
         # reopen or initialize logger
-
-        _logger_obj = getattr(self, "logger_obj", None)
-        if _logger_obj:
-            _logger_obj.reopen()
+        if self.logger_obj:
+            self.logger_obj.reopen()
         else:
-            _logger_obj = Logger(self.loglevel, logfile=self.log_path)
-        self.logger_obj = _logger_obj
+            self.logger_obj = Logger(self.loglevel, logfile=self.log_path)
 
         logger = self.logger_obj.logger
+        assert logger is not None
         self.logger = logger
 
         # print "logger initialized (level " + logger_obj.loglevel() + ")"
@@ -972,7 +1199,7 @@ location.""" % self.config_file)
             if config.has_option("GLOBAL", "mig_server_home"):
                 _config_file_dir = config.get("GLOBAL", "mig_server_home")
             else:
-                _config_file_dir = os.path.dirname(_config_file)
+                _config_file_dir = os.path.dirname(config_path)
             self.include_sections = os.path.join(
                 _config_file_dir, mig_conf_section_dirname
             )
@@ -1198,8 +1425,6 @@ location.""" % self.config_file)
             # Parse semi-colon separated list of admins with optional spaces
             admins = config.get("GLOBAL", "admin_list")
             self.admin_list = [admin.strip() for admin in admins.split(",")]
-        else:
-            self.admin_list = []
         if config.has_option("GLOBAL", "admin_email"):
             self.admin_email = config.get("GLOBAL", "admin_email")
         else:
@@ -1319,25 +1544,21 @@ location.""" % self.config_file)
             )
 
         # Component settings
+        """
 
+        """
         if config.has_option("SITE", "enable_migadmin"):
             self.site_enable_migadmin = config.getboolean(
                 "SITE", "enable_migadmin"
             )
-        else:
-            self.site_enable_migadmin = False
         if config.has_option("SITE", "migadmin_view_access"):
             self.site_migadmin_view_access = config.get(
                 "SITE", "migadmin_view_access"
             ).split()
-        else:
-            self.site_migadmin_view_access = [keyword_any]
         if config.has_option("SITE", "migadmin_act_access"):
             self.site_migadmin_act_access = config.get(
                 "SITE", "migadmin_act_access"
             ).split()
-        else:
-            self.site_migadmin_act_access = [keyword_any]
 
         # NOTE: Peers are disabled by default and not exposed for GDP, yet.
         #       One may still set it enabled and set peers_mandatory to require
@@ -1346,22 +1567,16 @@ location.""" % self.config_file)
         #       with the legacy style use of the Comment textarea.
         if config.has_option("SITE", "enable_peers"):
             self.site_enable_peers = config.getboolean("SITE", "enable_peers")
-        else:
-            self.site_enable_peers = False
 
         if self.site_enable_peers:
             if config.has_option("SITE", "peers_mandatory"):
                 self.site_peers_mandatory = config.getboolean(
                     "SITE", "peers_mandatory"
                 )
-            else:
-                self.site_peers_mandatory = False
             if config.has_option("SITE", "peers_explicit_fields"):
                 self.site_peers_explicit_fields = config.get(
                     "SITE", "peers_explicit_fields"
                 ).split()
-            else:
-                self.site_peers_explicit_fields = []
         else:
             self.site_peers_mandatory = False
             self.site_peers_explicit_fields = []
@@ -1370,52 +1585,38 @@ location.""" % self.config_file)
             self.site_peers_contact_hint = config.get(
                 "SITE", "peers_contact_hint"
             )
-        else:
-            self.site_peers_contact_hint = (
-                "employed and authorized to invite you as peer"
-            )
 
         if config.has_option("SITE", "enable_jobs"):
             self.site_enable_jobs = config.getboolean("SITE", "enable_jobs")
-        else:
-            self.site_enable_jobs = True
+
         if config.has_option("SITE", "enable_resources"):
             self.site_enable_resources = config.getboolean(
                 "SITE", "enable_resources"
             )
-        else:
-            self.site_enable_resources = True
 
         if config.has_option("GLOBAL", "user_monitor_log"):
             self.user_monitor_log = config.get("GLOBAL", "user_monitor_log")
+
         if config.has_option("SITE", "enable_workflows"):
             self.site_enable_workflows = config.getboolean(
                 "SITE", "enable_workflows"
             )
-        else:
-            self.site_enable_workflows = False
+
         if config.has_option("SITE", "enable_workflow_history"):
             self.site_enable_workflow_history = config.getboolean(
                 "SITE", "enable_workflow_history"
             )
-        else:
-            self.site_enable_workflow_history = False
+
         if config.has_option("SITE", "enable_events"):
             self.site_enable_events = config.getboolean("SITE", "enable_events")
-        else:
-            self.site_enable_events = True
         if config.has_option("GLOBAL", "user_events_log"):
             self.user_events_log = config.get("GLOBAL", "user_events_log")
         if config.has_option("SITE", "enable_sftp"):
             self.site_enable_sftp = config.getboolean("SITE", "enable_sftp")
-        else:
-            self.site_enable_sftp = False
         if config.has_option("SITE", "enable_sftp_subsys"):
             self.site_enable_sftp_subsys = config.getboolean(
                 "SITE", "enable_sftp_subsys"
             )
-        else:
-            self.site_enable_sftp_subsys = False
         if config.has_option("GLOBAL", "user_sftp_address"):
             self.user_sftp_address = config.get("GLOBAL", "user_sftp_address")
         if config.has_option("GLOBAL", "user_sftp_port"):
@@ -1488,6 +1689,7 @@ location.""" % self.config_file)
         else:
             # address may be empty to use all interfaces - then use FQDN
             self.user_sftp_show_address = self.server_fqdn
+
         if config.has_option("GLOBAL", "user_sftp_show_port"):
             self.user_sftp_show_port = config.getint(
                 "GLOBAL", "user_sftp_show_port"
@@ -1496,22 +1698,19 @@ location.""" % self.config_file)
             self.user_sftp_show_port = self.user_sftp_subsys_port
         elif self.site_enable_sftp and self.user_sftp_port:
             self.user_sftp_show_port = self.user_sftp_port
+
         if config.has_option("SITE", "enable_davs"):
             self.site_enable_davs = config.getboolean("SITE", "enable_davs")
-        else:
-            self.site_enable_davs = False
+
         if config.has_option("SITE", "enable_davs_legacy_tls"):
             self.site_enable_davs_legacy_tls = config.getboolean(
                 "SITE", "enable_davs_legacy_tls"
             )
-        else:
-            self.site_enable_davs_legacy_tls = False
+
         if config.has_option("SITE", "enable_ftps_legacy_tls"):
             self.site_enable_ftps_legacy_tls = config.getboolean(
                 "SITE", "enable_ftps_legacy_tls"
             )
-        else:
-            self.site_enable_ftps_legacy_tls = False
         if config.has_option("GLOBAL", "user_davs_address"):
             self.user_davs_address = config.get("GLOBAL", "user_davs_address")
         if config.has_option("GLOBAL", "user_davs_port"):
@@ -1546,8 +1745,6 @@ location.""" % self.config_file)
             self.user_davs_log = config.get("GLOBAL", "user_davs_log")
         if config.has_option("SITE", "enable_ftps"):
             self.site_enable_ftps = config.getboolean("SITE", "enable_ftps")
-        else:
-            self.site_enable_ftps = False
         if config.has_option("GLOBAL", "user_ftps_address"):
             self.user_ftps_address = config.get("GLOBAL", "user_ftps_address")
         if config.has_option("GLOBAL", "user_ftps_ctrl_port"):
@@ -1608,13 +1805,9 @@ location.""" % self.config_file)
             self.site_enable_seafile = config.getboolean(
                 "SITE", "enable_seafile"
             )
-        else:
-            self.site_enable_seafile = False
         if config.has_option("GLOBAL", "user_seahub_url"):
             self.user_seahub_url = config.get("GLOBAL", "user_seahub_url")
-        else:
-            # Default to /seafile on same https base address
-            self.user_seahub_url = "/seafile"
+
         self.user_seareg_url = os.path.join(
             self.user_seahub_url, "accounts", "register", ""
         )
@@ -1642,8 +1835,6 @@ location.""" % self.config_file)
             self.site_enable_duplicati = config.getboolean(
                 "SITE", "enable_duplicati"
             )
-        else:
-            self.site_enable_duplicati = False
         if config.has_option("GLOBAL", "user_duplicati_protocols"):
             allowed_protos = prio_storage_protos
             plain_val = config.get("GLOBAL", "user_duplicati_protocols")
@@ -1665,8 +1856,6 @@ location.""" % self.config_file)
             self.user_duplicati_protocols = prio_storage_protos
         if config.has_option("SITE", "enable_cloud"):
             self.site_enable_cloud = config.getboolean("SITE", "enable_cloud")
-        else:
-            self.site_enable_cloud = False
         if config.has_option("GLOBAL", "user_cloud_console_access"):
             self.user_cloud_console_access = config.get(
                 "GLOBAL", "user_cloud_console_access"
@@ -1681,33 +1870,24 @@ location.""" % self.config_file)
             self.site_enable_gravatars = config.getboolean(
                 "SITE", "enable_gravatars"
             )
-        else:
-            self.site_enable_gravatars = True
         # Whether to enforce account expire strictly in IO daemons
         if config.has_option("SITE", "io_account_expire"):
             self.site_io_account_expire = config.getboolean(
                 "SITE", "io_account_expire"
             )
-        else:
-            self.site_io_account_expire = False
         if config.has_option("SITE", "enable_twofactor"):
             self.site_enable_twofactor = config.getboolean(
                 "SITE", "enable_twofactor"
             )
-        else:
-            self.site_enable_twofactor = False
         if config.has_option("SITE", "twofactor_mandatory_protos"):
             self.site_twofactor_mandatory_protos = config.get(
                 "SITE", "twofactor_mandatory_protos"
             ).split()
-        else:
-            self.site_twofactor_mandatory_protos = []
         if config.has_option("SITE", "twofactor_strict_address"):
             self.site_twofactor_strict_address = config.getboolean(
                 "SITE", "twofactor_strict_address"
             )
-        else:
-            self.site_twofactor_strict_address = False
+
         auth_apps = []
         if config.has_option("SITE", "twofactor_auth_apps"):
             auth_apps = config.get("SITE", "twofactor_auth_apps").split()
@@ -1722,28 +1902,20 @@ location.""" % self.config_file)
             self.site_enable_crontab = config.getboolean(
                 "SITE", "enable_crontab"
             )
-        else:
-            self.site_enable_crontab = False
         if config.has_option("GLOBAL", "user_cron_log"):
             self.user_cron_log = config.get("GLOBAL", "user_cron_log")
         if config.has_option("SITE", "enable_janitor"):
             self.site_enable_janitor = config.getboolean(
                 "SITE", "enable_janitor"
             )
-        else:
-            self.site_enable_janitor = False
         if config.has_option("GLOBAL", "user_janitor_log"):
             self.user_janitor_log = config.get("GLOBAL", "user_janitor_log")
         if config.has_option("SITE", "enable_notify"):
             self.site_enable_notify = config.getboolean("SITE", "enable_notify")
-        else:
-            self.site_enable_notify = False
         if config.has_option("SITE", "enable_imnotify"):
             self.site_enable_imnotify = config.getboolean(
                 "SITE", "enable_imnotify"
             )
-        else:
-            self.site_enable_imnotify = False
         if config.has_option("GLOBAL", "user_imnotify_address"):
             self.user_imnotify_address = expand_external_sources(
                 logger, config.get("GLOBAL", "user_imnotify_address")
@@ -1770,8 +1942,6 @@ location.""" % self.config_file)
             self.site_enable_user_messages = config.getboolean(
                 "SITE", "enable_user_messages"
             )
-        else:
-            self.site_enable_user_messages = False
         if config.has_option("GLOBAL", "user_chkuserroot_log"):
             self.user_chkuserroot_log = config.get(
                 "GLOBAL", "user_chkuserroot_log"
@@ -1782,14 +1952,10 @@ location.""" % self.config_file)
             )
         if config.has_option("SITE", "enable_openid"):
             self.site_enable_openid = config.getboolean("SITE", "enable_openid")
-        else:
-            self.site_enable_openid = False
         if config.has_option("SITE", "enable_openid_legacy_tls"):
             self.site_enable_openid_legacy_tls = config.getboolean(
                 "SITE", "enable_openid_legacy_tls"
             )
-        else:
-            self.site_enable_openid_legacy_tls = False
         if config.has_option("GLOBAL", "user_openid_address"):
             self.user_openid_address = config.get(
                 "GLOBAL", "user_openid_address"
@@ -1922,8 +2088,6 @@ location.""" % self.config_file)
             self.user_ext_cert_title = "External"
         if config.has_option("SITE", "enable_sshmux"):
             self.site_enable_sshmux = config.getboolean("SITE", "enable_sshmux")
-        else:
-            self.site_enable_sshmux = True
         if config.has_option("GLOBAL", "user_sshmux_log"):
             self.user_sshmux_log = config.get("GLOBAL", "user_sshmux_log")
         if config.has_option("GLOBAL", "user_shared_dhparams"):
@@ -1961,8 +2125,7 @@ location.""" % self.config_file)
             self.notify_protocols = config.get(
                 "GLOBAL", "notify_protocols"
             ).split()
-        else:
-            self.notify_protocols = []
+
         if config.has_option("GLOBAL", "storage_protocols"):
             allowed_protos = prio_storage_protos
             plain_val = config.get("GLOBAL", "storage_protocols")
@@ -1992,8 +2155,6 @@ location.""" % self.config_file)
             self.site_enable_jupyter = config.getboolean(
                 "SITE", "enable_jupyter"
             )
-        else:
-            self.site_enable_jupyter = False
 
         self.jupyter_services = []
         # Load generated jupyter sections
@@ -2137,6 +2298,7 @@ location.""" % self.config_file)
             )
         else:
             self.hgweb_scripts = ""
+
         if config.has_option("TRACKER", "trac_admin_path"):
             self.trac_admin_path = config.get("TRACKER", "trac_admin_path")
         else:
@@ -2153,8 +2315,6 @@ location.""" % self.config_file)
             self.res_default_mount_re = config.get(
                 "RESOURCES", "default_mount_re"
             )
-        else:
-            self.res_default_mount_re = "SSHFS-2.X-1"
 
         if config.has_option("WORKFLOWS", "vgrid_tasks_home"):
             self.workflows_vgrid_tasks_home = config.get(
@@ -2191,12 +2351,10 @@ location.""" % self.config_file)
 
         if config.has_option("SITE", "images"):
             self.site_images = config.get("SITE", "images")
-        else:
-            self.site_images = "/images"
+
         if config.has_option("SITE", "assets"):
             self.site_assets = config.get("SITE", "assets")
-        else:
-            self.site_assets = "/assets"
+
         if config.has_option("SITE", "user_id_format"):
             self.site_user_id_format = config.get("SITE", "user_id_format")
             if self.site_user_id_format not in valid_user_id_formats:
@@ -2205,95 +2363,43 @@ location.""" % self.config_file)
                     % self.site_user_id_format
                 )
                 self.site_user_id_format = DEFAULT_USER_ID_FORMAT
+
         if config.has_option("SITE", "autolaunch_page"):
             self.site_autolaunch_page = config.get("SITE", "autolaunch_page")
-        else:
-            self.site_autolaunch_page = "/cgi-bin/autolaunch.py"
+
         if config.has_option("SITE", "landing_page"):
             self.site_landing_page = config.get("SITE", "landing_page")
-        else:
-            self.site_landing_page = "/cgi-bin/home.py"
         if config.has_option("SITE", "skin"):
             self.site_skin = config.get("SITE", "skin")
-        else:
-            self.site_skin = "migrid-basic"
+
         # Used in skin urls (assets just has a symlink for now)
         self.site_skin_base = os.path.join(
             self.site_assets, "skin", self.site_skin
         )
         if config.has_option("SITE", "user_redirect"):
             self.site_user_redirect = config.get("SITE", "user_redirect")
-        else:
-            self.site_user_redirect = "/cert_redirect"
 
         # Menu items
         if config.has_option("SITE", "base_menu"):
             menus = ["default", "simple", "advanced"]
             req = config.get("SITE", "base_menu").split()
             self.site_base_menu = [i for i in req if i in menus]
-        else:
-            self.site_base_menu = ["default"]
         if config.has_option("SITE", "default_menu"):
             req = config.get("SITE", "default_menu").split()
             menu_items = get_menu_items()
             self.site_default_menu = [i for i in req if i in menu_items]
-        else:
-            self.site_default_menu = [
-                "home",
-                "files",
-                "submitjob",
-                "jobs",
-                "resources",
-                "vgrids",
-                "downloads",
-                "runtimeenvs",
-                "people",
-                "settings",
-                "setup",
-                "crontab",
-                "account",
-                "docs",
-                "logout",
-            ]
         if config.has_option("SITE", "simple_menu"):
             req = config.get("SITE", "simple_menu").split()
             menu_items = get_menu_items()
             self.site_simple_menu = [i for i in req if i in menu_items]
-        else:
-            self.site_simple_menu = [
-                "home",
-                "files",
-                "vgrids",
-                "settings",
-                "logout",
-            ]
         if config.has_option("SITE", "advanced_menu"):
             req = config.get("SITE", "advanced_menu").split()
             menu_items = get_menu_items()
             self.site_advanced_menu = [i for i in req if i in menu_items]
-        else:
-            self.site_advanced_menu = [
-                "home",
-                "submitjob",
-                "files",
-                "jobs",
-                "vgrids",
-                "resources",
-                "downloads",
-                "runtimeenvs",
-                "people",
-                "settings",
-                "setup",
-                "crontab",
-                "docs",
-                "logout",
-            ]
         if config.has_option("SITE", "user_menu"):
             req = config.get("SITE", "user_menu").split()
             menu_items = get_menu_items()
             self.site_user_menu = [i for i in req if i in menu_items]
-        else:
-            self.site_user_menu = []
 
         # Init helper for user default page select
         # NOTE: we keep it simple - do not include site_user_menu entries here
@@ -2310,20 +2416,10 @@ location.""" % self.config_file)
             valid = ["default", "simple", "advanced"]
             req = config.get("SITE", "collaboration_links").split()
             self.site_collaboration_links = [i for i in req if i in valid]
-        else:
-            self.site_collaboration_links = ["default"]
         # NOTE: site_vgrid_links is preserved for backwards compliance
         #       use the default or advanced ones in the code now
         if config.has_option("SITE", "vgrid_links"):
             self.site_vgrid_links = config.get("SITE", "vgrid_links").split()
-        else:
-            self.site_vgrid_links = [
-                "files",
-                "web",
-                "tracker",
-                "workflows",
-                "monitor",
-            ]
         if config.has_option("SITE", "default_vgrid_links"):
             self.site_default_vgrid_links = config.get(
                 "SITE", "default_vgrid_links"
@@ -2413,49 +2509,28 @@ location.""" % self.config_file)
             self.site_extra_userpage_scripts = config.get(
                 "SITE", "extra_userpage_scripts"
             ).split()
-        else:
-            self.site_extra_userpage_scripts = []
         if config.has_option("SITE", "extra_userpage_styles"):
             self.site_extra_userpage_styles = config.get(
                 "SITE", "extra_userpage_styles"
             ).split()
-        else:
-            self.site_extra_userpage_styles = []
         if config.has_option("SITE", "script_deps"):
             self.site_script_deps = config.get("SITE", "script_deps").split()
-        else:
-            self.site_script_deps = []
         if config.has_option("SITE", "external_doc"):
             self.site_external_doc = config.get("SITE", "external_doc")
-        else:
-            self.site_external_doc = (
-                "https://github.com/ucphhpc/migrid-sync/wiki"
-            )
         if config.has_option("SITE", "enable_wsgi"):
             self.site_enable_wsgi = config.getboolean("SITE", "enable_wsgi")
-        else:
-            self.site_enable_wsgi = False
         if config.has_option("SITE", "enable_widgets"):
             self.site_enable_widgets = config.getboolean(
                 "SITE", "enable_widgets"
             )
-        else:
-            self.site_enable_widgets = False
         if config.has_option("SITE", "enable_styling"):
             self.site_enable_styling = config.getboolean(
                 "SITE", "enable_styling"
             )
-        else:
-            self.site_enable_styling = False
-            self.site_user_css = ""
         if config.has_option("SITE", "enable_griddk"):
             self.site_enable_griddk = config.getboolean("SITE", "enable_griddk")
-        else:
-            self.site_enable_griddk = False
         if config.has_option("SITE", "enable_freeze"):
             self.site_enable_freeze = config.getboolean("SITE", "enable_freeze")
-        else:
-            self.site_enable_freeze = False
         if config.has_option("SITE", "permanent_freeze"):
             # can be a space separated list of permanent flavors or a boolean
             # to make ALL flavors permanent or user-removable
@@ -2467,61 +2542,39 @@ location.""" % self.config_file)
             else:
                 permanent_freeze = permanent_freeze.split(" ")
             self.site_permanent_freeze = permanent_freeze
-        else:
-            self.site_permanent_freeze = list(freeze_flavors)
         if config.has_option("SITE", "freeze_admins"):
             admins = config.get("SITE", "freeze_admins")
             self.site_freeze_admins = [
                 admin.strip() for admin in admins.split(",")
             ]
-        else:
-            self.site_freeze_admins = []
         if config.has_option("SITE", "freeze_to_tape"):
             self.site_freeze_to_tape = config.get("SITE", "freeze_to_tape")
-        else:
-            self.site_freeze_to_tape = ""
         if config.has_option("SITE", "freeze_doi_url"):
             self.site_freeze_doi_url = config.get("SITE", "freeze_doi_url")
-        else:
-            self.site_freeze_doi_url = ""
         if config.has_option("SITE", "freeze_doi_url_field"):
             self.site_freeze_doi_url_field = config.get(
                 "SITE", "freeze_doi_url_field"
             )
-        else:
-            self.site_freeze_doi_url_field = "landingpage"
         if config.has_option("SITE", "freeze_doi_text"):
             self.site_freeze_doi_text = config.get("SITE", "freeze_doi_text")
-        else:
-            self.site_freeze_doi_text = ""
         if config.has_option("SITE", "enable_sharelinks"):
             self.site_enable_sharelinks = config.getboolean(
                 "SITE", "enable_sharelinks"
             )
-        else:
-            self.site_enable_sharelinks = False
         if config.has_option("SITE", "sharelink_length"):
             self.site_sharelink_length = config.getint(
                 "SITE", "sharelink_length"
             )
-        else:
-            self.site_sharelink_length = 10
         if config.has_option("SITE", "enable_quota"):
             self.site_enable_quota = config.getboolean("SITE", "enable_quota")
-        else:
-            self.site_enable_quota = False
         if config.has_option("SITE", "enable_accounting"):
             self.site_enable_accounting = config.getboolean(
                 "SITE", "enable_accounting"
             )
-        else:
-            self.site_enable_accounting = False
         if config.has_option("SITE", "enable_transfers"):
             self.site_enable_transfers = config.getboolean(
                 "SITE", "enable_transfers"
             )
-        else:
-            self.site_enable_transfers = False
         if config.has_option("GLOBAL", "user_transfers_log"):
             self.user_transfers_log = config.get("GLOBAL", "user_transfers_log")
         if config.has_option("GLOBAL", "user_notify_log"):
@@ -2533,8 +2586,7 @@ location.""" % self.config_file)
             self.site_enable_gdp = config.getboolean("SITE", "enable_gdp")
             if not skip_log and self.site_enable_gdp:
                 syslog_gdp = SYSLOG_GDP
-        else:
-            self.site_enable_gdp = False
+
         # Init GDP logger
         if self.gdp_logger_obj:
             self.gdp_logger_obj.reopen()
@@ -2542,63 +2594,31 @@ location.""" % self.config_file)
             self.gdp_logger_obj = Logger(
                 self.loglevel, syslog=syslog_gdp, app="main-gdp"
             )
+        assert self.gdp_logger_obj is not None
         self.gdp_logger = self.gdp_logger_obj.logger
 
         # GDP log scrambling support - algorithm name or alias
-        __valid_scramblers = [
-            "false",
-            "fernet",
-            "safe_encrypt",
-            "aesgcm",
-            "aes256_encrypt",
-            "aesgcm_static",
-            "simple_encrypt",
-            "md5",
-            "simple_hash",
-            "sha256",
-            "safe_hash",
-        ]
-
-        # NOTE: default to sha256 hashing IDs in order to pseudonymize them in
-        #       gdp logs and make it easy to 'forget' a user by simply
-        #       discarding the original ID (in line with the GDPR concept of
-        #       the 'right to be forgotten' if necessary).
-        __default_id_scramble = "sha256"
         if config.has_option("GLOBAL", "gdp_id_scramble"):
             _id_scramble = config.get("GLOBAL", "gdp_id_scramble").lower()
-            if _id_scramble not in __valid_scramblers:
+            if _id_scramble not in GDP_SCRAMBLERS:
                 raise ValueError(
                     "Invalid gdp_id_scramble value: %s" % _id_scramble
                 )
             self.gdp_id_scramble = _id_scramble
-        else:
-            # Fall back to default
-            self.gdp_id_scramble = __default_id_scramble
 
-        # NOTE: default to Fernet encrypt in order to completely hide any
-        #       sensitive path metadata in gdp logs for anyone without the
-        #       secret key stored on the site server. This is particularly
-        #       convenient if gdp logs are broadcast to remote log servers
-        #       with less restrictive operator access control policies.
-        __default_path_scramble = "fernet"
         if config.has_option("GLOBAL", "gdp_path_scramble"):
             _path_scramble = config.get("GLOBAL", "gdp_path_scramble").lower()
-            if _path_scramble not in __valid_scramblers:
+            if _path_scramble not in GDP_SCRAMBLERS:
                 raise ValueError(
                     "Invalid gdp_path_scramble value: %s" % _path_scramble
                 )
             self.gdp_path_scramble = _path_scramble
-        else:
-            # Fall back to default
-            self.gdp_path_scramble = __default_path_scramble
 
-        self.gdp_email_notify = True
         if config.has_option("GLOBAL", "gdp_email_notify"):
             self.gdp_email_notify = config.getboolean(
                 "GLOBAL", "gdp_email_notify"
             )
 
-        self.gdp_data_categories = []
         if self.site_enable_gdp and config.has_option(
             "GLOBAL", "gdp_data_categories"
         ):
@@ -2618,8 +2638,6 @@ location.""" % self.config_file)
 
         if config.has_option("SITE", "enable_put"):
             self.site_enable_put = config.getboolean("SITE", "enable_put")
-        else:
-            self.site_enable_put = False
 
         if config.has_option("SITE", "transfers_from"):
             transfers_from_str = config.get("SITE", "transfers_from")
@@ -2628,12 +2646,8 @@ location.""" % self.config_file)
                 if i and i not in unique_transfers_from:
                     unique_transfers_from.append(i)
             self.site_transfers_from = unique_transfers_from
-        else:
-            self.site_transfers_from = []
         if config.has_option("SITE", "transfer_log"):
             self.site_transfer_log = config.get("SITE", "transfer_log")
-        else:
-            self.site_transfer_log = "transfer.log"
         # Fall back to server_fqdn if not set or no valid entries
         if not self.site_transfers_from:
             self.site_transfers_from = [self.server_fqdn]
@@ -2642,47 +2656,31 @@ location.""" % self.config_file)
             self.site_support_snippet_url = config.get(
                 "SITE", "support_snippet_url"
             )
-        else:
-            self.site_support_snippet_url = "/public/support-snippet.html"
         # NOTE: single About snippet provides the V3 About popup content
         if config.has_option("SITE", "about_snippet_url"):
             self.site_about_snippet_url = config.get(
                 "SITE", "about_snippet_url"
             )
-        else:
-            self.site_about_snippet_url = "/public/about-snippet.html"
         # NOTE: Tips page provides all the tip of the day content to pick from
         if config.has_option("SITE", "tips_snippet_url"):
             self.site_tips_snippet_url = config.get("SITE", "tips_snippet_url")
-        else:
-            self.site_tips_snippet_url = "/public/tips-snippet.html"
         if config.has_option("SITE", "status_url"):
             self.site_status_url = config.get("SITE", "status_url")
-        else:
-            self.site_status_url = "/public/status.html"
 
         if config.has_option("SITE", "enable_sitestatus"):
             self.site_enable_sitestatus = config.getboolean(
                 "SITE", "enable_sitestatus"
             )
-        else:
-            self.site_enable_sitestatus = True
         if config.has_option("SITE", "status_events"):
             self.site_status_events = config.get("SITE", "status_events")
-        else:
-            self.site_status_events = "/public/status-events.json"
         if config.has_option("SITE", "status_system_match"):
             self.site_status_system_match = config.get(
                 "SITE", "status_system_match"
             ).split()
-        else:
-            self.site_status_system_match = [keyword_any]
         if config.has_option("SITE", "security_scanners"):
             self.site_security_scanners = config.get(
                 "SITE", "security_scanners"
             ).split()
-        else:
-            self.site_security_scanners = []
         # Fall back to a static 'random' salt string since we need it to
         # remain constant
         static_rand = b"w\xff\xcft\xaf/\x089 B\x1eG\x84i\x97a"
@@ -2728,13 +2726,9 @@ location.""" % self.config_file)
 
         if config.has_option("SITE", "gpg_passphrase"):
             self.site_gpg_passphrase = config.get("SITE", "gpg_passphrase")
-        else:
-            self.site_gpg_passphrase = None
 
         if config.has_option("SITE", "swrepo_url"):
             self.site_swrepo_url = config.get("SITE", "swrepo_url")
-        else:
-            self.site_swrepo_url = ""
         if config.has_option("SITE", "default_css"):
             self.site_default_css = config.get("SITE", "default_css")
         else:
@@ -2768,12 +2762,8 @@ location.""" % self.config_file)
             self.site_logo_center = config.get("SITE", "logo_center")
         elif config.has_option("SITE", "logo_text"):
             self.site_logo_center = config.get("SITE", "logo_text")
-        else:
-            self.site_logo_center = "Minimum intrusion Grid"
         if config.has_option("SITE", "logo_right"):
             self.site_logo_right = config.get("SITE", "logo_right")
-        else:
-            self.site_logo_right = ""
         if config.has_option("SITE", "support_text"):
             self.site_support_text = config.get("SITE", "support_text")
         else:
@@ -2787,20 +2777,10 @@ location.""" % self.config_file)
 
         if config.has_option("SITE", "privacy_text"):
             self.site_privacy_text = config.get("SITE", "privacy_text")
-        else:
-            self.site_privacy_text = ""
         if config.has_option("SITE", "privacy_image"):
             self.site_privacy_image = config.get("SITE", "privacy_image")
-        else:
-            self.site_privacy_image = ""
         if config.has_option("SITE", "credits_text"):
             self.site_credits_text = config.get("SITE", "credits_text")
-        else:
-            creds_text = '2003-%d, <a href="http://%s">The MiG Project</a>' % (
-                datetime.datetime.now().year,
-                "www.migrid.org",
-            )
-            self.site_credits_text = creds_text
         if config.has_option("SITE", "credits_image"):
             self.site_credits_image = config.get("SITE", "credits_image")
         else:
@@ -2808,12 +2788,8 @@ location.""" % self.config_file)
 
         if config.has_option("SITE", "datasafety_link"):
             self.site_datasafety_link = config.get("SITE", "datasafety_link")
-        else:
-            self.site_datasafety_link = ""
         if config.has_option("SITE", "datasafety_text"):
             self.site_datasafety_text = config.get("SITE", "datasafety_text")
-        else:
-            self.site_datasafety_text = ""
 
         if config.has_option("SITE", "myfiles_py_location"):
             self.myfiles_py_location = config.get(
@@ -3020,7 +2996,6 @@ location.""" % self.config_file)
 
         # cert and key for generating a default proxy for nordugrid/ARC
         # resources
-
         if config.has_option("GLOBAL", "nordugrid_cert"):
             self.nordugrid_cert = config.get("GLOBAL", "nordugrid_cert")
         if config.has_option("GLOBAL", "nordugrid_key"):
@@ -3086,15 +3061,10 @@ location.""" % self.config_file)
         # Allow override of account valid days from shared.defaults
         if config.has_option("GLOBAL", "cert_valid_days"):
             self.cert_valid_days = config.getint("GLOBAL", "cert_valid_days")
-        else:
-            self.cert_valid_days = cert_valid_days
         if config.has_option("GLOBAL", "oid_valid_days"):
             # NOTE: openid 2.0 and connect share value for now
-            self.oid_valid_days = self.oidc_valid_days = config.getint(
-                "GLOBAL", "oid_valid_days"
-            )
-        else:
-            self.oid_valid_days = self.oidc_valid_days = oid_valid_days
+            self.oid_valid_days = config.getint("GLOBAL", "oid_valid_days")
+            self.oidc_valid_days = self.oid_valid_days
         # NOTE: custom_valid_days is legacy name
         if config.has_option("GLOBAL", "generic_valid_days"):
             self.generic_valid_days = config.getint(
@@ -3104,8 +3074,6 @@ location.""" % self.config_file)
             self.generic_valid_days = config.getint(
                 "GLOBAL", "custom_valid_days"
             )
-        else:
-            self.generic_valid_days = generic_valid_days
 
         # Warn about missing IP check if in GDP mode
         if self.site_enable_gdp and not self.site_twofactor_strict_address:
@@ -3169,10 +3137,10 @@ location.""" % self.config_file)
         )
 
     def parse_peers(self, peerfile):
-
         # read peer information from peerfile
-
         logger = self.logger
+        assert logger is not None
+
         peers_dict = {}
         peer_conf = ConfigParser()
 
@@ -3219,13 +3187,14 @@ location.""" % self.config_file)
 
 
 _CONFIGURATION_ARGUMENTS = (
-    set(_CONFIGURATION_PROPERTIES.keys()) - _CONFIGURATION_NOFORWARD_KEYS
+    set(field.name for field in fields(Configuration))
+    - _CONFIGURATION_NOFORWARD_KEYS
 )
 
 
 if "__main__" == __name__:
-    conf = Configuration(
-        os.path.expanduser("~/mig/server/MiGserver.conf"), True
+    conf = Configuration.load_config(
+        os.path.expanduser("~/mig/server/MiGserver.conf"), verbose=True
     )
     print("conf.site_signup_methods: %s" % conf.site_signup_methods)
     print("conf.user_home: %s" % [conf.user_home])
