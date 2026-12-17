@@ -108,7 +108,7 @@ def search_account_requests(
 
     Args:
         configuration: The MiG server configuration.
-        user_repo: The user repositoriy.
+        user_repo: The user repository.
         accreq_repo: The account request repository.
         query: A query string to match all stringified fields of the account
             request record with.
