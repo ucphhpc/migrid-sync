@@ -221,6 +221,42 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         }
         self.assertEqual(actual_data, {})
         self.assertEqual(actual_resp, expected_resp)
+    
+    def test_invalid_query_string_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
+            self.configuration,
+            self.request_info(
+                "/accountreqs/",
+                state="requested",
+                query="invalid characters: \a\b",
+            ),
+        )
+
+        expected_resp = {
+            "status": 400,
+            "error": "invalid query",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
+    def test_too_long_query_string_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
+            self.configuration,
+            self.request_info(
+                "/accountreqs/",
+                state="requested",
+                query="too long !" * 26,  # longer than 256
+            ),
+        )
+
+        expected_resp = {
+            "status": 400,
+            "error": "invalid query",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
 
 
 class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):

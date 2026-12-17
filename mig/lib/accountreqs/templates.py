@@ -38,7 +38,7 @@ from mig.lib.accountreqs.search import (
 from mig.lib.accountreqs.validation import (
     validate_account_request_id,
     validate_distinguished_name,
-    validate_user_unique_id,
+    validate_user_unique_id, validate_query,
 )
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.csrf.templates import (
@@ -125,6 +125,9 @@ def template_data_handler_get_accountreqs_table(
     accreq_repo = AccountRequestRepository(configuration)
 
     query = request_info.arg_value("query", str)
+    if not validate_query(query):
+        return create_handler_response(400, error="invalid query")
+
     state = _parse_account_request_state(request_info.arg_value("state", str))
 
     accreqs = search_account_requests(

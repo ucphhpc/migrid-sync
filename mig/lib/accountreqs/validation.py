@@ -82,6 +82,23 @@ def validate_reject_reason(reject_reason: str) -> bool:
         return True
 
 
+def validate_query(query: str) -> bool:
+    """Validate the query string as plain text and limit its length.
+
+    Args:
+        query: The query string.
+
+    Return:
+        True if the reject reason is valid, False otherwise.
+    """
+    try:
+        valid_plain_text(query, max_length=256)
+    except InputException:
+        return False
+    else:
+        return True
+
+
 def validate_user_unique_id(unique_id: str) -> bool:
     """Validate the given user unique ID.
 
