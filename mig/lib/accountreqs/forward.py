@@ -33,7 +33,7 @@ from mig.lib.users.repository import UserRepository, UserSearchFilter
 
 
 def account_request_forward(
-    configuration,
+    configuration: object,
     accreq_repo: AccountRequestRepository,
     user_repo: UserRepository,
     accreq_id: str,

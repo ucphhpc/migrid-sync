@@ -39,13 +39,8 @@ from mig.lib.accountreqs.validation import (
     validate_reject_reason,
 )
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
-from mig.lib.peers.storage import (
-    add_pending_peers_to_client,
-    list_peers_accepted,
-    list_peers_requested,
-)
 from mig.lib.reqinfo import RequestInfo, unlistify
-from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.lib.users.repository import UserRepository
 
 
 def get_summary(
