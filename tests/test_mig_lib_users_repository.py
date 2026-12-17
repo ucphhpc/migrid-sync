@@ -28,13 +28,12 @@
 import fcntl
 import os
 from datetime import datetime
-from typing import Any
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
 from mig.shared.defaults import user_db_filename
 from mig.shared.pwcrypto import make_hash, scramble_password
-from mig.shared.serial import dump, load
+from mig.shared.serial import dump
 from tests.support import MigTestCase
 
 TEST_SALT = "12345678"

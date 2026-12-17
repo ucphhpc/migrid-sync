@@ -25,7 +25,6 @@
 
 """Unit tests of mig.lib.accountreqs.templates."""
 
-import os
 from datetime import datetime
 from typing import Any
 

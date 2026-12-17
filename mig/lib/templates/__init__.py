@@ -28,8 +28,6 @@
 Template support library code.
 """
 
-import os
-
 from mig.lib.modulehelpers import import_module
 from mig.lib.templates.store import (
     MissingCacheDirError,

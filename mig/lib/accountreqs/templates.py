@@ -27,8 +27,6 @@
 
 from __future__ import annotations
 
-import os
-from enum import Enum
 from typing import Any
 
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
@@ -47,11 +45,9 @@ from mig.lib.csrf.templates import (
     convert_csrf_tokens_request_data,
     data_handler_csrf_tokens,
 )
-from mig.lib.peers.storage import list_peers_accepted, list_peers_requested
 from mig.lib.reqinfo import RequestInfo, unlistify_dict
-from mig.lib.users.repository import UserRepository, UserSearchFilter
+from mig.lib.users.repository import UserRepository
 from mig.lib.users.user import User
-from mig.shared.safeinput import valid_distinguished_name
 
 ACCOUNT_REQUEST_TEMPLATE_FIELDS = [
     "comment",

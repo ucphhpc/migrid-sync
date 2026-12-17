@@ -36,9 +36,7 @@ from mig.lib.csrf.templates import (
 )
 from mig.lib.peers.storage import list_peers_accepted, list_peers_requested
 from mig.lib.reqinfo import uncommaify, unlistify, unlistify_dict
-from mig.shared.pwcrypto import make_csrf_token
 from mig.shared.safeinput import (
-    valid_csrf_request_field,
     valid_peer_expire_optional,
     valid_peer_kind,
     valid_peer_query,

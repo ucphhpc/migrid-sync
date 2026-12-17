@@ -36,7 +36,6 @@ from mig.lib.accountreqs.reject import (
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     add_pending_peers_to_client,
-    list_peers_accepted,
     list_peers_requested,
 )
 from mig.shared.pwcrypto import make_hash, scramble_password
