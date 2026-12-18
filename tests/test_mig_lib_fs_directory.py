@@ -144,3 +144,42 @@ class TestMakedirs(MigTestCase):
         fs.makedirs(path, exist_ok=True)
 
         self.assertIsNotNone(os.stat(path))
+
+
+class TestListdir(MigTestCase):
+    """Unit tests for listdir."""
+
+    def test_returns_expected_filenames(self) -> None:
+        tmp = self.temppath("listdir")
+        os.mkdir(os.path.join(tmp, "dir1"))
+        os.mkdir(os.path.join(tmp, "dir2"))
+        with open(os.path.join(tmp, "file1"), "w") as file1:
+            file1.write("content1")
+        with open(os.path.join(tmp, "file2"), "w") as file2:
+            file2.write("content2")
+
+        actual = sorted(fs.listdir(tmp))
+
+        expected = ["dir1", "dir2", "file1", "file2"]
+        self.assertEqual(actual, expected)
+
+    def test_raises_file_not_found_error(self) -> None:
+        tmp = self.temppath("listdir")
+        path = os.path.join(tmp, "nonexisting")
+
+        with self.assertRaises(FileNotFoundError) as raised:
+            fs.listdir(path)
+
+        self.assertEqual(raised.exception.filename, path)
+
+    def test_raises_not_a_directory_error(self) -> None:
+        tmp = self.temppath("listdir")
+        path = os.path.join(tmp, "file")
+
+        with open(path, "w") as file:
+            file.write("blocking file")
+
+        with self.assertRaises(NotADirectoryError) as raised:
+            fs.listdir(path)
+
+        self.assertEqual(raised.exception.filename, path)
