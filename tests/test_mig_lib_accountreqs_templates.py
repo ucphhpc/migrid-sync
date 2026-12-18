@@ -221,7 +221,7 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         }
         self.assertEqual(actual_data, {})
         self.assertEqual(actual_resp, expected_resp)
-    
+
     def test_invalid_query_string_returns_error(self) -> None:
         actual_resp, actual_data = template_data_handler_get_accountreqs_table(
             self.configuration,
