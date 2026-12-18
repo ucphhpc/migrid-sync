@@ -36,19 +36,18 @@ from mig.lib.accountreqs.reject import (
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     add_pending_peers_to_client,
-    list_peers_accepted,
     list_peers_requested,
 )
 from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
+from tests.support.useraccount import (
+    TEST_ACCOUNT_REQUEST_EMAIL,
+    TEST_PEER_CONTACT_EMAIL,
+    test_account_request,
+)
 from tests.support.usersupp import UserAssertMixin
 from tests.support.wsgisupp import WsgiAssertMixin
 
-TEST_SALT = "12345678"
-TEST_PASSWORD = "password"
-TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
-TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
 TEST_PEER_CONTACT_CLIENT_ID = (
     "/C=DK/ST=NA/L=NA/O=Organization/OU=Unit/CN=Peer Contact Full Name/"
     "emailAddress=" + TEST_PEER_CONTACT_EMAIL
@@ -60,28 +59,6 @@ TEST_ADMIN_CLIENT_ID = (
 TEST_NONADMIN_CLIENT_ID = (
     "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
     "emailAddress=nonadmin@example.com"
-)
-TEST_ACCOUNT_REQUEST_EMAIL = "external@example.com"
-
-
-test_account_request = AccountRequest(
-    comment="A comment",
-    country="DK",
-    created=datetime(2020, 1, 1, 12, 0, 0),
-    email=TEST_ACCOUNT_REQUEST_EMAIL,
-    expire=datetime(2021, 1, 1, 12, 0, 0),
-    full_name="Full Name",
-    locality="NA",
-    openid_names=[],
-    organization="Organization",
-    organizational_unit="Unit",
-    path="",
-    password=TEST_PASSWORD_SCRAMBLE,
-    password_hash=TEST_PASSWORD_HASH,
-    peers_email="peer@unit.organization.edu",
-    peers_full_name="Peer Contact Full Name",
-    state="NA",
-    auth=["migoid"],
 )
 
 
@@ -174,7 +151,7 @@ class TestPostForward(AccountRequestAPITestCase):
 
     def test_returns_expected_success(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_id = accreq_repo.save(accreq_forward)
 
         actual = self.assert_account_request_wsgi_post(
@@ -190,7 +167,7 @@ class TestPostForward(AccountRequestAPITestCase):
 
     def test_invalid_peer_returns_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_forward.peers_email = "invalid_peer@unit.organization.edu"
         accreq_id = accreq_repo.save(accreq_forward)
 
@@ -213,7 +190,7 @@ class TestPostForward(AccountRequestAPITestCase):
 
     def test_adds_pending_peer_to_peer_contact(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_forward = test_account_request.copy()
+        accreq_forward = test_account_request()
         accreq_id = accreq_repo.save(accreq_forward)
 
         actual_response = self.assert_account_request_wsgi_post(
@@ -278,7 +255,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_not_found_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         # add an account request, so the "database" is not empty
         _ = accreq_repo.save(accreq_reject)
 
@@ -302,7 +279,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_expected_success(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -331,7 +308,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_removes_account_request(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual_response = self.assert_account_request_wsgi_post(
@@ -363,7 +340,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_sends_expected_emails_with_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -414,7 +391,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_sends_expected_email_with_no_given_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -464,7 +441,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_invalid_reject_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -482,7 +459,7 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_too_long_reject_reason(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_reject = test_account_request.copy()
+        accreq_reject = test_account_request()
         accreq_id = accreq_repo.save(accreq_reject)
 
         actual = self.assert_account_request_wsgi_post(
@@ -575,7 +552,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_expected_invalid_peer_contact(self):
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_peer_contact_invalid = test_account_request.copy()
+        accreq_peer_contact_invalid = test_account_request()
         accreq_peer_contact_invalid.peers_email = (
             "invalid-peer-email@example.com"
         )
@@ -601,7 +578,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_requested(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be left as requested
-        accreq_requested = test_account_request.copy()
+        accreq_requested = test_account_request()
         accreq_requested.email = "accreq_requested@example.com"
         accreq_repo.save(accreq_requested)
 
@@ -624,7 +601,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_pending(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer pending
-        accreq_peer_pending = test_account_request.copy()
+        accreq_peer_pending = test_account_request()
         accreq_peer_pending.email = "peer_pending@example.com"
         accreq_repo.save(accreq_peer_pending)
         add_pending_peers_to_client(
@@ -657,7 +634,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_accepted(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer accepted
-        accreq_peer_accepted = test_account_request.copy()
+        accreq_peer_accepted = test_account_request()
         accreq_peer_accepted.email = "accreq_peer_accepted@example.com"
         accreq_repo.save(accreq_peer_accepted)
         add_accepted_peers_to_client(

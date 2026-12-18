@@ -38,7 +38,6 @@ basis.
 
 from __future__ import absolute_import, print_function
 
-import re
 import sys
 from builtins import range
 from email.utils import formataddr, parseaddr
@@ -67,6 +66,8 @@ from mig.shared.defaults import (
     subject_id_charset,
     subject_id_max_length,
     subject_id_min_length,
+    unique_id_charset,
+    unique_id_length,
     username_charset,
     username_max_length,
     workflow_id_length,
@@ -894,6 +895,22 @@ def valid_job_id_patterns(
 
     for pattern in pattern_list:
         valid_job_id(pattern, min_length, max_length, extra_chars)
+
+
+def valid_user_unique_id(unique_id: str) -> None:
+    """Verify that the given user unique ID is valid.
+
+    Args:
+        unique_id: The user unique ID to be validated.
+    Raises:
+        InputException: if the user unique ID is invalid.
+    """
+    __valid_contents(
+        contents=unique_id,
+        valid_chars=unique_id_charset,
+        min_length=unique_id_length,
+        max_length=unique_id_length,
+    )
 
 
 def valid_account_request_id(accreq_id: str) -> None:
