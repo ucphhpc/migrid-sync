@@ -191,6 +191,23 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_data, {})
         self.assertEqual(actual_resp, expected_resp)
 
+    def test_invalid_state_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_accountreqs_table(
+            self.configuration,
+            self.request_info(
+                "/accountreqs/",
+                state="invalid_state",
+            ),
+        )
+
+        expected_resp = {
+            "status": 400,
+            "error": "invalid state 'invalid_state'",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
     def test_too_long_query_string_returns_error(self) -> None:
         actual_resp, actual_data = template_data_handler_get_accountreqs_table(
             self.configuration,

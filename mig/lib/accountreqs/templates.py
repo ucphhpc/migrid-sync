@@ -86,10 +86,9 @@ USER_TEMPLATE_FIELDS = [
 
 
 def _parse_account_request_state(state: str) -> AccountRequestState | None:
-    try:
-        return AccountRequestState(state)
-    except ValueError:
+    if state == "":
         return None
+    return AccountRequestState(state)
 
 
 def _account_request_template_item(
@@ -129,7 +128,13 @@ def template_data_handler_get_accountreqs_table(
     if not validate_query(query):
         return create_handler_response(400, error="invalid query")
 
-    state = _parse_account_request_state(request_info.arg_value("state", str))
+    try:
+        state_arg = request_info.arg_value("state", str)
+        state = _parse_account_request_state(state_arg)
+    except ValueError:
+        return create_handler_response(
+            400, error="invalid state {!r}".format(state_arg)
+        )
 
     accreqs = search_account_requests(
         configuration,
