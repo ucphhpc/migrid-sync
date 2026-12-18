@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # account_request - Definition and logic of account request records.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -59,6 +58,7 @@ class AccountRequest:
     peers_full_name: str
     peers_email: str
     state: str
+    auth: list[str]
     gdp: str | None = None
 
     @property
@@ -86,6 +86,18 @@ class AccountRequest:
             dn += "/%s=%s" % (gdp_distinguished_field, gdp)
 
         return dn
+
+    @property
+    def auth_name(self) -> str:
+        """A pretty auth name used in e-mails."""
+        accreq_auth = self.auth[-1] if self.auth else "migoid"
+        auth_type = accreq_auth.lstrip("mig").lstrip("ext")
+        if auth_type == "oid":
+            return "OpenID"
+        elif auth_type == "cert":
+            return "certificate"
+        else:
+            return "Unknown Auth"
 
     def to_masked_dict(self) -> dict[str, Any]:
         """Returns a dictionary containing the data of the account request, with
@@ -118,16 +130,13 @@ class AccountRequest:
             "path": self.path,
         }
 
+        if self.auth:
+            result["auth"] = self.auth
+
         if self.gdp:
             result["GDP"] = self.gdp
 
         return result
-
-    def copy(self) -> AccountRequest:
-        """Returns a copy of the account request."""
-        if accreq := AccountRequest.from_dict(self.to_dict()):
-            return accreq
-        raise ValueError("error copying AccountRequest")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountRequest | None:
@@ -161,6 +170,7 @@ class AccountRequest:
                 peers_email=data["peers_email"],
                 peers_full_name=data["peers_full_name"],
                 state=data["state"],
+                auth=data.get("auth", []),
                 gdp=data.get("GDP"),
             )
         except Exception as err:

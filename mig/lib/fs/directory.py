@@ -70,3 +70,20 @@ def makedirs(path: str, *, mode: int = 0o700, exist_ok: bool = False) -> None:
             raise
         if not os.path.isdir(path):
             raise
+
+
+def listdir(path: str) -> list[str]:
+    """Return a list containing the names of the files in the directory.
+
+    Args:
+        path: Path to the directory to list file names from.
+
+    Returns:
+        A list of names of the files in the directory.
+
+    Raises:
+        FileNotFoundError(OSError): if the path does not exist.
+        NotADirectoryError(OSError): if the path is not a directory.
+        PermissionError(OSError): if the path does not allow listing.
+    """
+    return os.listdir(path)

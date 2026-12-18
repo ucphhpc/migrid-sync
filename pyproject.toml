@@ -13,7 +13,7 @@ exclude = '''
 '''
 
 # NOTE: the following temporay excludes must be kept in sync between tools
-extend-exclude = '''
+force-exclude = '''
       bin/checkconf.py
     | bin/createresource.py
     | bin/notifypassword.py
@@ -21,6 +21,7 @@ extend-exclude = '''
     | sbin/grid_openid.py
     | sbin/grid_sftp.py
     | sbin/grid_webdavs.py
+    | mig/server/irclib.py
 '''
 
 [tool.isort]
@@ -28,6 +29,7 @@ profile = "black"
 skip_glob = [".git/*", "tests/data/*", "tests/fixture/*", "tests/snapshots/*"]
 line_length = 80
 
+filter_files = true
 # NOTE: the following temporay excludes must be kept in sync between tools
 skip = [
     "bin/checkconf.py",
@@ -37,6 +39,7 @@ skip = [
     "sbin/grid_openid.py",
     "sbin/grid_sftp.py",
     "sbin/grid_webdavs.py",
+    "mig/server/irclib.py"
 ]
 
 [tool.pylint]
@@ -56,6 +59,7 @@ ignore-paths = [
     "sbin/grid_openid.py",
     "sbin/grid_sftp.py",
     "sbin/grid_webdavs.py",
+    "mig/server/irclib.py"
 ]
 
 # This ensures that pylint does not complain if we dynamically adjust the
@@ -70,6 +74,7 @@ source-roots = "tests/data"
 line-length = 80
 exclude = [".git/", "tests/data/", "tests/fixture/", "tests/snapshots"]
 # NOTE: the following temporay excludes must be kept in sync between tools
+force-exclude = true
 extend-exclude = [
     "bin/checkconf.py",
     "bin/createresource.py",
@@ -78,6 +83,7 @@ extend-exclude = [
     "sbin/grid_openid.py",
     "sbin/grid_sftp.py",
     "sbin/grid_webdavs.py",
+    "mig/server/irclib.py"
 ]
 
 # NOTE: we have decided to stay with %X string-expansion for now
