@@ -35,31 +35,7 @@ from mig.shared.defaults import user_db_filename
 from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump
 from tests.support import MigTestCase
-
-TEST_SALT = "12345678"
-TEST_PASSWORD = "password"
-TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
-TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-
-
-def test_user(*, email: str = "external@example.com") -> User:
-    return User(
-        country="DK",
-        email=email,
-        created=datetime(2020, 1, 1, 12, 0, 0),
-        expire=datetime(2021, 1, 1, 12, 0, 0),
-        full_name="Full Name",
-        locality="Copenhagen",
-        openid_names=[],
-        organization="Organization",
-        organizational_unit="Unit",
-        path="",
-        password=TEST_PASSWORD_SCRAMBLE,
-        password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
-        state="NA",
-    )
+from tests.support.useraccount import test_user
 
 
 class UserRepositoryTestCase(MigTestCase):
@@ -99,7 +75,7 @@ class TestUserReadByDN(UserRepositoryTestCase):
             email="nonexisting@example.com"
         ).distinguished_name
 
-        actual = repo.read_by_unique_id(nonexisting_dn)
+        actual = repo.read_by_dn(nonexisting_dn)
 
         self.assertIsNone(actual)
 

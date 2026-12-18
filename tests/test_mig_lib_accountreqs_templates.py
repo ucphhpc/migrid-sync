@@ -43,61 +43,12 @@ from mig.lib.users.repository import UserRepository
 from mig.lib.users.user import User
 from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
+from tests.support.useraccount import test_account_request, test_user
 from tests.support.usersupp import UserAssertMixin
 
 TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
 TEST_ADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=admin@example.com"
 TEST_PEER_CONTACT_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Peer Contact Full Name/emailAddress=peer@unit.organization.edu"
-
-TEST_SALT = "12345678"
-TEST_PASSWORD = "password"
-TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
-TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-
-
-def test_account_request(
-    *, email: str = "external@example.com"
-) -> AccountRequest:
-    return AccountRequest(
-        comment="A comment",
-        country="DK",
-        created=datetime(2020, 1, 1, 12, 0, 0),
-        email=email,
-        expire=datetime(2021, 1, 1, 12, 0, 0),
-        full_name="Full Name",
-        locality="Copenhagen",
-        openid_names=[],
-        organization="Organization",
-        organizational_unit="Unit",
-        path="",
-        password=TEST_PASSWORD_SCRAMBLE,
-        password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
-        state="NA",
-        auth=["migoid"],
-    )
-
-
-def test_user(*, email: str = "external@example.com") -> User:
-    return User(
-        country="DK",
-        email=email,
-        created=datetime(2020, 1, 1, 12, 0, 0),
-        expire=datetime(2021, 1, 1, 12, 0, 0),
-        full_name="Full Name",
-        locality="Copenhagen",
-        openid_names=[],
-        organization="Organization",
-        organizational_unit="Unit",
-        path="",
-        password=TEST_PASSWORD_SCRAMBLE,
-        password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
-        state="NA",
-        roles=[],
-    )
 
 
 class AccountRequestsTemplatesTestCase(MigTestCase, UserAssertMixin):

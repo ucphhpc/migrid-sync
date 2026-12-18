@@ -32,33 +32,7 @@ from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import load
 from tests.support import MigTestCase
-
-TEST_SALT = "12345678"
-TEST_PASSWORD = "password"
-TEST_PASSWORD_SCRAMBLE = str(scramble_password(TEST_SALT, TEST_PASSWORD))
-TEST_PASSWORD_HASH = make_hash(TEST_PASSWORD)
-
-
-def test_account_request() -> AccountRequest:
-    return AccountRequest(
-        comment="A comment",
-        country="DK",
-        created=datetime(2020, 1, 1, 12, 0, 0),
-        email="external@example.com",
-        expire=datetime(2021, 1, 1, 12, 0, 0),
-        full_name="Full Name",
-        locality="Copenhagen",
-        openid_names=[],
-        organization="Organization",
-        organizational_unit="Unit",
-        path="",
-        password=TEST_PASSWORD_SCRAMBLE,
-        password_hash=TEST_PASSWORD_HASH,
-        peers_email="peer@unit.organization.edu",
-        peers_full_name="Peer Contact Full Name",
-        state="NA",
-        auth=["migoid"],
-    )
+from tests.support.useraccount import test_account_request
 
 
 class AccountRequestRepositoryTestCase(MigTestCase):
