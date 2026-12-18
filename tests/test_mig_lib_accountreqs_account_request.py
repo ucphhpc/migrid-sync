@@ -47,7 +47,6 @@ class TestToDict(MigTestCase):
         expected = {
             "comment": "A comment",
             "country": "DK",
-            "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),
             "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",
             "email": "external@example.com",
             "expire": datetime(2021, 1, 1, 12, 0, 0).timestamp(),
@@ -56,12 +55,13 @@ class TestToDict(MigTestCase):
             "openid_names": [],
             "organization": "Organization",
             "organizational_unit": "Unit",
-            "path": "",
             "password": TEST_PASSWORD_SCRAMBLE,
             "password_hash": TEST_PASSWORD_HASH,
             "peers_email": "peer@unit.organization.edu",
             "peers_full_name": "Peer Contact Full Name",
             "state": "NA",
+            "invalid": [],
+            "authorized": False,
             "auth": ["migoid"],
         }
 
@@ -76,7 +76,6 @@ class TestFromDict(MigTestCase):
             {
                 "comment": "A comment",
                 "country": "DK",
-                "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),
                 "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",
                 "email": "external@example.com",
                 "expire": datetime(2021, 1, 1, 12, 0, 0).timestamp(),
@@ -85,7 +84,6 @@ class TestFromDict(MigTestCase):
                 "openid_names": [],
                 "organization": "Organization",
                 "organizational_unit": "Unit",
-                "path": "",
                 "password": TEST_PASSWORD_SCRAMBLE,
                 "password_hash": TEST_PASSWORD_HASH,
                 "peers_email": "peer@unit.organization.edu",
@@ -103,7 +101,6 @@ class TestFromDict(MigTestCase):
             {
                 "comment": "A comment",
                 "country": "DK",
-                "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),
                 "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",
                 "email": "external@example.com",
                 "expire": datetime(2021, 1, 1, 12, 0, 0).timestamp(),
@@ -112,7 +109,6 @@ class TestFromDict(MigTestCase):
                 # "openid_names": [],  # Missing field
                 "organization": "Organization",
                 "organizational_unit": "Unit",
-                "path": "",
                 "password": TEST_PASSWORD_SCRAMBLE,
                 "password_hash": TEST_PASSWORD_HASH,
                 "peers_email": "peer@unit.organization.edu",
