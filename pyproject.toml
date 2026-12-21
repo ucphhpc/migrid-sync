@@ -26,8 +26,8 @@ force-exclude = '''
 
 [tool.isort]
 profile = "black"
-skip_glob = [".git/*", "tests/data/*", "tests/fixture/*", "tests/snapshots/*"]
 line_length = 80
+skip_glob = [".git/*", "tests/data/*", "tests/fixture/*", "tests/snapshots/*"]
 
 filter_files = true
 # NOTE: the following temporay excludes must be kept in sync between tools
