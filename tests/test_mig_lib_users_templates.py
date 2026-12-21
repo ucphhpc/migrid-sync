@@ -34,8 +34,6 @@ from mig.lib.users.templates import (
     template_data_handler_get_users_popup,
     template_data_handler_get_users_table,
 )
-from mig.lib.users.user import User
-from mig.shared.base import distinguished_name_to_user
 from tests.support import MigTestCase
 from tests.support.useraccount import test_user
 from tests.support.usersupp import UserAssertMixin

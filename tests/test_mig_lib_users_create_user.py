@@ -28,11 +28,9 @@
 import os
 from datetime import datetime, timedelta
 
-from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
+from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
-    list_peers_accepted,
-    update_peers_accepted,
 )
 from mig.lib.users.create_user import create_user_from_account_request
 from mig.lib.users.repository import UserRepository
