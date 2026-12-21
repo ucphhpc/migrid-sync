@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # __init__ - A package encapsulating functionality related to server admin.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
