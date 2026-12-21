@@ -149,17 +149,29 @@ class UserRepository:
             user.distinguished_name,
         )
 
-    def read_all(self) -> dict[str, User]:
+    def read_all(
+        self, *, offset: int = 0, limit: int | None = None
+    ) -> dict[str, User]:
         """Reads all users from the user database.
 
-        :return: All users as a dictionary, mapping distinguished names to user
+        Args:
+            offset: the number of Users to skip.
+            limit: the maximum number of Users to return.
+        Returns:
+            All users as a dictionary, mapping distinguished names to user
             records.
         """
         with self._lock_user_db(exclusive=False):
             user_db = self._load_user_db()
 
         result = {}
-        for user_dn, user_data in user_db.items():  # type: ignore
+        for i, (user_dn, user_data) in enumerate(sorted(user_db.items())):
+            if i < offset:
+                continue
+
+            if limit is not None and len(result) >= limit:
+                break
+
             user = User.from_dict(user_data)
             if user:
                 result[user_dn] = user

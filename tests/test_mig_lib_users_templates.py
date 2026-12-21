@@ -34,6 +34,8 @@ from mig.lib.users.templates import (
     template_data_handler_get_users_popup,
     template_data_handler_get_users_table,
 )
+from mig.lib.users.user import User
+from mig.shared.base import distinguished_name_to_user
 from tests.support import MigTestCase
 from tests.support.useraccount import test_user
 from tests.support.usersupp import UserAssertMixin
@@ -48,15 +50,6 @@ class UsersTemplatesTestCase(MigTestCase, UserAssertMixin):
 
     def _provide_configuration(self):
         return "testconfig"
-
-    def before_each(self) -> None:
-        self.configuration.admin_list = [TEST_ADMIN_CLIENT_ID]
-        self._provision_test_users(
-            self,
-            TEST_ADMIN_CLIENT_ID,
-            TEST_NONADMIN_CLIENT_ID,
-            TEST_PEER_CONTACT_CLIENT_ID,
-        )
 
     def request_info(
         self,
@@ -77,6 +70,23 @@ class UsersTemplatesTestCase(MigTestCase, UserAssertMixin):
 class TestDataHandlerUsersTable(UsersTemplatesTestCase):
     """Unit tests of template_data_handler_get_users_table."""
 
+    _TEST_PROVISION_DNS = [
+        TEST_ADMIN_CLIENT_ID,
+        TEST_NONADMIN_CLIENT_ID,
+        TEST_PEER_CONTACT_CLIENT_ID,
+        *[
+            test_user(email="user{}@example.com".format(i)).distinguished_name
+            for i in range(10)
+        ],
+    ]
+
+    def before_each(self) -> None:
+        self.configuration.admin_list = [TEST_ADMIN_CLIENT_ID]
+        self._provision_test_users(
+            self,
+            *self._TEST_PROVISION_DNS,
+        )
+
     def test_nonadmin_returns_permission_denied(self):
         actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
@@ -94,9 +104,7 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
         self.assertEqual(actual_data, {})
         self.assertEqual(actual_resp, expected_resp)
 
-    def test_returns_expected_users(self):
-        user_repo = UserRepository(self.configuration)
-
+    def test_returns_expected_users_with_default_limit_and_offset(self):
         actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
             self.request_info(
@@ -105,6 +113,13 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
             ),
         )
 
+        sorted_user_dicts = [
+            distinguished_name_to_user(dn)
+            for dn in sorted(self._TEST_PROVISION_DNS)
+        ]
+        expected_users = [
+            User.from_dict(user_dict) for user_dict in sorted_user_dicts[0:10]
+        ]
         expected_resp = {
             "status": 200,
             "error": None,
@@ -112,16 +127,123 @@ class TestDataHandlerUsersTable(UsersTemplatesTestCase):
         }
         expected_data = {
             "data": [
-                _user_template_item(user)
-                for user in user_repo.read_all().values()
+                _user_template_item(user) for user in expected_users if user
             ]
         }
         self.assertEqual(actual_resp, expected_resp)
         self.assertEqual(actual_data, expected_data)
 
+    def test_returns_expected_users_with_specified_limit_and_offset(self):
+        actual_resp, actual_data = template_data_handler_get_users_table(
+            self.configuration,
+            self.request_info(
+                "",
+                client_id=TEST_ADMIN_CLIENT_ID,
+                offset="4",
+                limit="5",
+            ),
+        )
+
+        sorted_user_dicts = [
+            distinguished_name_to_user(dn)
+            for dn in sorted(self._TEST_PROVISION_DNS)
+        ]
+        expected_users = [
+            User.from_dict(user_dict) for user_dict in sorted_user_dicts[4:9]
+        ]
+        expected_resp = {
+            "status": 200,
+            "error": None,
+            "message": None,
+        }
+        expected_data = {
+            "data": [
+                _user_template_item(user) for user in expected_users if user
+            ]
+        }
+        self.assertEqual(actual_resp, expected_resp)
+        self.assertEqual(actual_data, expected_data)
+
+    def test_invalid_offset_value_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_users_table(
+            self.configuration,
+            self.request_info(
+                "",
+                client_id=TEST_ADMIN_CLIENT_ID,
+                offset="-10",
+            ),
+        )
+        expected_resp = {
+            "status": 400,
+            "error": "offset must be an integer greater than or equal to 0",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
+    def test_invalid_offset_type_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_users_table(
+            self.configuration,
+            self.request_info(
+                "",
+                client_id=TEST_ADMIN_CLIENT_ID,
+                offset="abc",
+            ),
+        )
+        expected_resp = {
+            "status": 400,
+            "error": "offset must be an integer greater than or equal to 0",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
+    def test_invalid_limit_value_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_users_table(
+            self.configuration,
+            self.request_info(
+                "",
+                client_id=TEST_ADMIN_CLIENT_ID,
+                limit="-10",
+            ),
+        )
+        expected_resp = {
+            "status": 400,
+            "error": "limit must be an integer greater than or equal to 0",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
+    def test_invalid_limit_type_returns_error(self) -> None:
+        actual_resp, actual_data = template_data_handler_get_users_table(
+            self.configuration,
+            self.request_info(
+                "",
+                client_id=TEST_ADMIN_CLIENT_ID,
+                limit="abc",
+            ),
+        )
+        expected_resp = {
+            "status": 400,
+            "error": "limit must be an integer greater than or equal to 0",
+            "message": None,
+        }
+        self.assertEqual(actual_data, {})
+        self.assertEqual(actual_resp, expected_resp)
+
 
 class TestDataHandlerUsersPopup(UsersTemplatesTestCase):
     """Unit tests of template_data_handler_get_users_popup."""
+
+    def before_each(self) -> None:
+        self.configuration.admin_list = [TEST_ADMIN_CLIENT_ID]
+        self._provision_test_users(
+            self,
+            TEST_ADMIN_CLIENT_ID,
+            TEST_NONADMIN_CLIENT_ID,
+            TEST_PEER_CONTACT_CLIENT_ID,
+        )
 
     def test_nonadmin_returns_permission_denied(self):
         actual_resp, actual_data = template_data_handler_get_users_popup(
