@@ -125,7 +125,13 @@ class RequestInfo:
         if arg not in args:
             return type_of_value()
         value = args[arg]
-        assert isinstance(value, type_of_value)
+        if not isinstance(value, type_of_value):
+            raise ValueError(
+                "invalid value for argument {!r} expected {}, got {!r}",
+                arg,
+                type_of_value.__name__,
+                value,
+            )
         return value
 
     @classmethod

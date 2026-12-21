@@ -79,12 +79,32 @@ def template_data_handler_get_users_table(
     if not check_users_permit(configuration, request_info.client_id):
         return _not_permitted_response()
 
+    try:
+        offset = request_info.arg_value("offset", int)
+        if offset < 0:
+            raise ValueError
+    except ValueError:
+        return create_handler_response(
+            400, error="offset must be an integer greater than or equal to 0"
+        )
+
+    try:
+        limit = request_info.arg_value("limit", int)
+        if limit < 0:
+            raise ValueError
+        if limit == 0:
+            # default value
+            limit = 10
+    except ValueError:
+        return create_handler_response(
+            400, error="limit must be an integer greater than or equal to 0"
+        )
+
     user_repo = UserRepository(configuration)
 
-    users = [
-        _user_template_item(user) for user in user_repo.read_all().values()
-    ]
-    return create_handler_response(200, data=users)
+    all_users = user_repo.read_all(offset=offset, limit=limit)
+    all_tmpl_users = [_user_template_item(user) for user in all_users.values()]
+    return create_handler_response(200, data=all_tmpl_users)
 
 
 def template_data_handler_get_users_popup(
@@ -126,6 +146,15 @@ def template_data_handler_get_users_popup(
     return create_handler_response(200, data=_user_template_item(user))
 
 
+def normalize_inputs_get_users_table(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Convert MiG style wrapped request data to a standard data structure.
+    """
+    return unlistify_dict(dict(request_data))
+
+
 def normalize_inputs_get_users_popup(
     request_data: dict[str, Any],
 ) -> dict[str, Any]:
@@ -141,5 +170,6 @@ HANDLERS = {
 }
 
 NORMALIZE_INPUTS = {
+    "GET /users/table": normalize_inputs_get_users_table,
     "GET /users/popup": normalize_inputs_get_users_popup,
 }
