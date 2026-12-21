@@ -172,3 +172,14 @@ def normalize_inputs_get_accountreqs_popup(
     Convert MiG style wrapped request data to a standard data structure.
     """
     return unlistify_dict(dict(request_data))
+
+
+HANDLERS = {
+    "GET /accountreqs/table": template_data_handler_get_accountreqs_table,
+    "GET /accountreqs/popup": template_data_handler_get_accountreqs_popup,
+}
+
+NORMALIZE_INPUTS = {
+    "GET /accountreqs/table": normalize_inputs_get_accountreqs_table,
+    "GET /accountreqs/popup": normalize_inputs_get_accountreqs_popup,
+}

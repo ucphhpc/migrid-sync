@@ -28,15 +28,9 @@
 from mig.lib.accountreqs import api as accountreqs_api
 
 HANDLERS_BY_PACKAGE = {
-    "admin": {
-        "GET /accountreqs/summary": accountreqs_api.get_summary,
-        "POST /accountreqs/forward": accountreqs_api.post_forward,
-        "POST /accountreqs/reject": accountreqs_api.post_reject,
-    },
+    "admin": {**accountreqs_api.HANDLERS},
 }
 
 NORMALIZE_INPUTS_BY_PACKAGE = {
-    "admin": {
-        "POST /accountreqs/reject": accountreqs_api.post_reject_normalize_inputs,
-    },
+    "admin": {**accountreqs_api.NORMALIZE_INPUTS},
 }
