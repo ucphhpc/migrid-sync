@@ -38,7 +38,8 @@ from mig.shared.defaults import gdp_distinguished_field
 log = logging.getLogger(__name__)
 
 
-def _maybe_datetime(value: float | None) -> datetime | None:
+def _maybe_datetime_from_timestamp(value: float | None) -> datetime | None:
+    """Returns a datetime from the given float value, or None otherwise."""
     if value is None:
         return None
     return datetime.fromtimestamp(value)
@@ -149,7 +150,7 @@ class AccountRequest:
             result["accepted_terms"] = self.accepted_terms.timestamp()
 
         if self.gdp:
-            result["GDP"] = self.gdp
+            result[gdp_distinguished_field] = self.gdp
 
         return result
 
@@ -164,7 +165,7 @@ class AccountRequest:
                 comment=data["comment"],
                 country=data["country"],
                 email=data["email"],
-                expire=_maybe_datetime(data.get("expire")),
+                expire=_maybe_datetime_from_timestamp(data.get("expire")),
                 full_name=data["full_name"],
                 locality=data.get("locality"),
                 openid_names=data["openid_names"],
@@ -175,9 +176,11 @@ class AccountRequest:
                 peers_email=data["peers_email"],
                 peers_full_name=data["peers_full_name"],
                 state=data["state"],
-                gdp=data.get("GDP"),
+                gdp=data.get(gdp_distinguished_field),
                 reset_token=data.get("reset_token"),
-                accepted_terms=_maybe_datetime(data.get("accepted_terms")),
+                accepted_terms=_maybe_datetime_from_timestamp(
+                    data.get("accepted_terms")
+                ),
                 auth=data.get("auth", []),
                 authorized=data.get("authorized", False),
                 invalid=data.get("invalid", []),
