@@ -31,8 +31,8 @@ from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.repository import UserRepository
 from mig.lib.users.templates import (
     _user_template_item,
-    template_data_handler_get_users,
     template_data_handler_get_users_popup,
+    template_data_handler_get_users_table,
 )
 from tests.support import MigTestCase
 from tests.support.useraccount import test_user
@@ -78,7 +78,7 @@ class TestDataHandlerUsers(UsersTemplatesTestCase):
     """Unit tests of template_data_handler_get_users."""
 
     def test_nonadmin_returns_permission_denied(self):
-        actual_resp, actual_data = template_data_handler_get_users(
+        actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
             self.request_info(
                 "",
@@ -97,7 +97,7 @@ class TestDataHandlerUsers(UsersTemplatesTestCase):
     def test_returns_expected_users(self):
         user_repo = UserRepository(self.configuration)
 
-        actual_resp, actual_data = template_data_handler_get_users(
+        actual_resp, actual_data = template_data_handler_get_users_table(
             self.configuration,
             self.request_info(
                 "",

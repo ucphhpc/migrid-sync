@@ -25,26 +25,26 @@
 
 """Template data handlers for server administration."""
 
-from mig.lib.accountreqs import templates as accreq_tmpl
-from mig.lib.csrf.templates import data_handler_csrf_tokens
-from mig.lib.users import templates as user_tmpl
+from mig.lib.accountreqs import templates as accountreqs_tmpl
+from mig.lib.csrf.templates import (
+    convert_csrf_tokens_request_data,
+    data_handler_csrf_tokens,
+)
+from mig.lib.users import templates as users_tmpl
 
 TMPL_DATA_HANDLERS = {
     "migux.apps.admin": {
         "GET /csrf_tokens": data_handler_csrf_tokens,
-        "GET /accountreqs/table": accreq_tmpl.template_data_handler_get_accountreqs_table,
-        "GET /accountreqs/popup": accreq_tmpl.template_data_handler_get_accountreqs_popup,
-        "GET /accountreqs/users": user_tmpl.template_data_handler_get_users,
-        "GET /accountreqs/users/popup": user_tmpl.template_data_handler_get_users_popup,
+        **accountreqs_tmpl.HANDLERS,
+        **users_tmpl.HANDLERS,
     }
 }
 
 
 NORMALIZE_INPUTS_BY_PACKAGE = {
     "migux.apps.admin": {
-        "GET /csrf_tokens": accreq_tmpl.convert_csrf_tokens_request_data,
-        "GET /accountreqs/table": accreq_tmpl.normalize_inputs_get_accountreqs_table,
-        "GET /accountreqs/popup": accreq_tmpl.normalize_inputs_get_accountreqs_popup,
-        "GET /users/popup": user_tmpl.normalize_inputs_get_accountreqs_users_popup,
+        "GET /csrf_tokens": convert_csrf_tokens_request_data,
+        **accountreqs_tmpl.NORMALIZE_INPUTS,
+        **users_tmpl.NORMALIZE_INPUTS,
     }
 }

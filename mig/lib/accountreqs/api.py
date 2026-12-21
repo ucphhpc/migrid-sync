@@ -174,3 +174,14 @@ def post_reject(
         errors=errors,
         successes=successes,
     )
+
+
+HANDLERS = {
+    "GET /accountreqs/summary": get_summary,
+    "POST /accountreqs/forward": post_forward,
+    "POST /accountreqs/reject": post_reject,
+}
+
+NORMALIZE_INPUTS = {
+    "POST /accountreqs/reject": post_reject_normalize_inputs,
+}

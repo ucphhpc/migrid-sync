@@ -63,7 +63,7 @@ def _user_template_item(user: User) -> dict[str, Any]:
     }
 
 
-def template_data_handler_get_users(
+def template_data_handler_get_users_table(
     configuration: object, request_info: RequestInfo
 ) -> HandlerResponse:
     """Handles data for the users template.
@@ -131,3 +131,13 @@ def normalize_inputs_get_accountreqs_users_popup(
     Convert MiG style wrapped request data to a standard data structure.
     """
     return unlistify_dict(dict(request_data))
+
+
+HANDLERS = {
+    "GET /users/table": template_data_handler_get_users_table,
+    "GET /users/popup": template_data_handler_get_users_popup,
+}
+
+NORMALIZE_INPUTS = {
+    "GET /users/popup": normalize_inputs_get_accountreqs_users_popup,
+}
