@@ -27,12 +27,10 @@
 
 import fcntl
 import os
-from datetime import datetime
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
 from mig.shared.defaults import user_db_filename
-from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump
 from tests.support import MigTestCase
 from tests.support.useraccount import test_user

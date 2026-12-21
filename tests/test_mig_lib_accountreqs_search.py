@@ -26,7 +26,6 @@
 """Unit tests of mig.lib.accountreqs.search."""
 
 from mig.lib.accountreqs import AccountRequestRepository
-from mig.lib.accountreqs.account_request import AccountRequest
 from mig.lib.accountreqs.search import (
     AccountRequestState,
     search_account_requests,

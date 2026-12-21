@@ -174,18 +174,3 @@ def post_reject(
         errors=errors,
         successes=successes,
     )
-
-
-HANDLERS_BY_PACKAGE = {
-    "accountreqs": {
-        "GET /summary": get_summary,
-        "POST /forward": post_forward,
-        "POST /reject": post_reject,
-    },
-}
-
-NORMALIZE_INPUTS_BY_PACKAGE = {
-    "accountreqs": {
-        "POST /reject": post_reject_normalize_inputs,
-    },
-}

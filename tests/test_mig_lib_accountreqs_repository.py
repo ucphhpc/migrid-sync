@@ -26,10 +26,8 @@
 """Unit tests of mig.lib.accountreqs.repository."""
 
 import os
-from datetime import datetime
 
-from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
-from mig.shared.pwcrypto import make_hash, scramble_password
+from mig.lib.accountreqs import AccountRequestRepository
 from mig.shared.serial import load
 from tests.support import MigTestCase
 from tests.support.useraccount import test_account_request
