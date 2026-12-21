@@ -1,7 +1,6 @@
 #
 # --- BEGIN_HEADER ---
 #
-#
 # permissions - User management permissions.
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
@@ -23,6 +22,7 @@
 #
 # --- END_HEADER ---
 #
+
 """User management permissions."""
 
 from mig.shared.findtype import is_admin
