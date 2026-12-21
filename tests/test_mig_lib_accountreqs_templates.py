@@ -25,25 +25,18 @@
 
 """Unit tests of mig.lib.accountreqs.templates."""
 
-from datetime import datetime
 from typing import Any
 
-from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
+from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.templates import (
     _account_request_template_item,
-    _user_template_item,
+    template_data_handler_get_accountreqs_popup,
     template_data_handler_get_accountreqs_table,
-    template_data_handler_get_accountreqs_view,
-    template_data_handler_get_users,
-    template_data_handler_get_users_view,
 )
 from mig.lib.peers.storage import add_pending_peers_to_client
 from mig.lib.reqinfo import RequestInfo
-from mig.lib.users.repository import UserRepository
-from mig.lib.users.user import User
-from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
-from tests.support.useraccount import test_account_request, test_user
+from tests.support.useraccount import test_account_request
 from tests.support.usersupp import UserAssertMixin
 
 TEST_NONADMIN_CLIENT_ID = "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/emailAddress=nonadmin@example.com"
@@ -68,7 +61,7 @@ class AccountRequestsTemplatesTestCase(MigTestCase, UserAssertMixin):
 
     def request_info(
         self,
-        route: str,
+        endpoint: str,
         *,
         operation: str = "read",
         client_id: str = TEST_ADMIN_CLIENT_ID,
@@ -77,7 +70,7 @@ class AccountRequestsTemplatesTestCase(MigTestCase, UserAssertMixin):
         return RequestInfo.create(
             client_id,
             operation,
-            sent_type="migux_apps_accountreqs__" + route.replace("/", "__"),
+            sent_type="migux_apps_admin__accountreqs__" + endpoint,
             request_data=request_data,
         )
 
@@ -227,14 +220,14 @@ class TestDataHandlerAccountreqs(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_resp, expected_resp)
 
 
-class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
-    """Unit tests of template_data_handler_get_accountreqs_view."""
+class TestDataHandlerAccountreqsPopup(AccountRequestsTemplatesTestCase):
+    """Unit tests of template_data_handler_get_accountreqs_popup."""
 
     def test_nonadmin_returns_permission_denied(self):
-        actual_resp, actual_data = template_data_handler_get_accountreqs_view(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_popup(
             self.configuration,
             self.request_info(
-                "/accountreqs/view",
+                "/accountreqs/popup",
                 client_id=TEST_NONADMIN_CLIENT_ID,
                 accreq_id="tmp12345678",
             ),
@@ -249,10 +242,10 @@ class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_resp, expected_resp)
 
     def test_invalid_account_request_id_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_accountreqs_view(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_popup(
             self.configuration,
             self.request_info(
-                "/accountreqs/view",
+                "/accountreqs/popup",
                 client_id=TEST_ADMIN_CLIENT_ID,
                 accreq_id="invalid account request id",
             ),
@@ -267,10 +260,10 @@ class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_resp, expected_resp)
 
     def test_missing_account_request_id_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_accountreqs_view(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_popup(
             self.configuration,
             self.request_info(
-                "/accountreqs/view",
+                "/accountreqs/popup",
                 client_id=TEST_ADMIN_CLIENT_ID,
             ),
         )
@@ -284,10 +277,10 @@ class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
         self.assertEqual(actual_resp, expected_resp)
 
     def test_missing_account_request_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_accountreqs_view(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_popup(
             self.configuration,
             self.request_info(
-                "/accountreqs/view",
+                "/accountreqs/popup",
                 client_id=TEST_ADMIN_CLIENT_ID,
                 accreq_id="tmp12345678",
             ),
@@ -307,10 +300,10 @@ class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
         accreq = test_account_request()
         accreq_id = accreq_repo.save(accreq)
 
-        actual_resp, actual_data = template_data_handler_get_accountreqs_view(
+        actual_resp, actual_data = template_data_handler_get_accountreqs_popup(
             self.configuration,
             self.request_info(
-                "/accountreqs/view",
+                "/accountreqs/popup",
                 client_id=TEST_ADMIN_CLIENT_ID,
                 accreq_id=accreq_id,
             ),
@@ -319,169 +312,6 @@ class TestDataHandlerAccountreqsView(AccountRequestsTemplatesTestCase):
         expected_data = {
             "data": _account_request_template_item(accreq_id, accreq)
         }
-        expected_resp = {
-            "status": 200,
-            "error": None,
-            "message": None,
-        }
-        self.assertEqual(actual_resp, expected_resp)
-        self.assertEqual(actual_data, expected_data)
-
-
-class TestDataHandlerUsers(AccountRequestsTemplatesTestCase):
-    """Unit tests of template_data_handler_get_users."""
-
-    def test_nonadmin_returns_permission_denied(self):
-        actual_resp, actual_data = template_data_handler_get_users(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/",
-                client_id=TEST_NONADMIN_CLIENT_ID,
-            ),
-        )
-
-        expected_resp = {
-            "status": 403,
-            "error": "you are not permitted to manage account requests",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_returns_expected_users(self):
-        user_repo = UserRepository(self.configuration)
-
-        actual_resp, actual_data = template_data_handler_get_users(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/",
-                client_id=TEST_ADMIN_CLIENT_ID,
-            ),
-        )
-
-        expected_resp = {
-            "status": 200,
-            "error": None,
-            "message": None,
-        }
-        expected_data = {
-            "data": [
-                _user_template_item(user)
-                for user in user_repo.read_all().values()
-            ]
-        }
-        self.assertEqual(actual_resp, expected_resp)
-        self.assertEqual(actual_data, expected_data)
-
-
-class TestDataHandlerUsersView(AccountRequestsTemplatesTestCase):
-    """Unit tests of template_data_handler_get_users_view."""
-
-    def test_nonadmin_returns_permission_denied(self):
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_NONADMIN_CLIENT_ID,
-                unique_id="a" * 64,
-            ),
-        )
-
-        expected_resp = {
-            "status": 403,
-            "error": "you are not permitted to manage account requests",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_invalid_user_unique_id_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_ADMIN_CLIENT_ID,
-                user_unique_id="invalid user_unique_id",
-            ),
-        )
-
-        expected_resp = {
-            "status": 400,
-            "error": "user_unique_id must be valid",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_invalid_user_dn_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_ADMIN_CLIENT_ID,
-                user_dn="invalid user_dn invalid char: #",
-            ),
-        )
-
-        expected_resp = {
-            "status": 400,
-            "error": "user_dn must be valid",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_missing_identifier_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_ADMIN_CLIENT_ID,
-            ),
-        )
-
-        expected_resp = {
-            "status": 400,
-            "error": "you must specify either user_dn or user_unique_id",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_missing_user_returns_error(self):
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_ADMIN_CLIENT_ID,
-                user_unique_id="a" * 64,
-            ),
-        )
-
-        expected_resp = {
-            "status": 404,
-            "error": "user not found",
-            "message": None,
-        }
-        self.assertEqual(actual_data, {})
-        self.assertEqual(actual_resp, expected_resp)
-
-    def test_returns_expected_user_data(self):
-        user_repo = UserRepository(self.configuration)
-
-        user = test_user()
-        user_repo.save(user)
-
-        actual_resp, actual_data = template_data_handler_get_users_view(
-            self.configuration,
-            self.request_info(
-                "/accountreqs/users/view",
-                client_id=TEST_ADMIN_CLIENT_ID,
-                user_dn=user.distinguished_name,
-            ),
-        )
-
-        expected_data = {"data": _user_template_item(user)}
         expected_resp = {
             "status": 200,
             "error": None,

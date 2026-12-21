@@ -28,7 +28,6 @@
 from datetime import datetime
 
 from mig.lib.accountreqs import AccountRequest
-from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
 from tests.support.useraccount import (
     TEST_PASSWORD_HASH,

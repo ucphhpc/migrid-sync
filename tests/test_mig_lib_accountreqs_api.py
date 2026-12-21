@@ -25,10 +25,9 @@
 
 """Unit tests for mig.lib.accountreqs.api."""
 
-from datetime import datetime
 from typing import Any
 
-from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
+from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.reject import (
     REJECT_EMAIL_MESSAGE,
     REJECT_EMAIL_SUBJECT,
@@ -38,7 +37,6 @@ from mig.lib.peers.storage import (
     add_pending_peers_to_client,
     list_peers_requested,
 )
-from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
 from tests.support.useraccount import (
     TEST_ACCOUNT_REQUEST_EMAIL,
@@ -83,14 +81,18 @@ class AccountRequestAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
             "notifier"
         ).send_email
 
-    def assert_account_request_wsgi_request(
-        self, type: str, operation: str, mig_user_dn: str, **request_args: Any
+    def assert_accountreqs_wsgi_request(
+        self,
+        endpoint: str,
+        operation: str,
+        mig_user_dn: str,
+        **request_args: Any
     ) -> Any:
         prepared_wsgi = self.prepareWsgiAssert(
             self.configuration,
             "http://localhost/datainterface.py",
             form={
-                "type": "accountreqs__" + type,
+                "type": "admin__accountreqs__" + endpoint,
                 "operation": operation,
                 **request_args,
             },
@@ -98,18 +100,18 @@ class AccountRequestAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
         )
         return self.assertWsgiJsonResponse(prepared_wsgi)
 
-    def assert_account_request_wsgi_get(
-        self, type: str, mig_user_dn: str, **request_args: Any
+    def assert_account_requests_wsgi_get(
+        self, endpoint: str, mig_user_dn: str, **request_args: Any
     ) -> Any:
-        return self.assert_account_request_wsgi_request(
-            type, "read", mig_user_dn, **request_args
+        return self.assert_accountreqs_wsgi_request(
+            endpoint, "read", mig_user_dn, **request_args
         )
 
     def assert_account_request_wsgi_post(
-        self, type: str, mig_user_dn: str, **request_args: Any
+        self, endpoint: str, mig_user_dn: str, **request_args: Any
     ) -> Any:
-        return self.assert_account_request_wsgi_request(
-            type, "create", mig_user_dn, **request_args
+        return self.assert_accountreqs_wsgi_request(
+            endpoint, "create", mig_user_dn, **request_args
         )
 
 
@@ -118,7 +120,9 @@ class TestPostForward(AccountRequestAPITestCase):
 
     def test_permission_denied_when_not_on_admin_list(self) -> None:
         actual = self.assert_account_request_wsgi_post(
-            "forward", TEST_NONADMIN_CLIENT_ID, account_request_ids=[]
+            "forward",
+            TEST_NONADMIN_CLIENT_ID,
+            account_request_ids=[],
         )
         expected = {
             "status": 403,
@@ -509,17 +513,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def _request_wsgi_get_summary(
         self, mig_user_dn: str = TEST_ADMIN_CLIENT_ID
     ) -> Any:
-        request_body = {
-            "type": "accountreqs__summary",
-            "operation": "read",
-        }
-        prepared_wsgi = self.prepareWsgiAssert(
-            self.configuration,
-            "http://localhost/datainterface.py",
-            form=request_body,
-            mig_user_dn=mig_user_dn,
-        )
-        return self.assertWsgiJsonResponse(prepared_wsgi)
+        return self.assert_account_requests_wsgi_get("summary", mig_user_dn)
 
     def test_permission_denied_when_not_on_admin_list(self) -> None:
         actual = self._request_wsgi_get_summary(

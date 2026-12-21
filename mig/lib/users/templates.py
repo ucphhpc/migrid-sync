@@ -1,0 +1,133 @@
+#
+# --- BEGIN_HEADER ---
+#
+# templates - template data handlers for user management
+# Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
+#
+# This file is part of MiG.
+#
+# MiG is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# MiG is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software Foundation,
+# Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+#
+# --- END_HEADER ---
+#
+
+"""Template data handlers for user management."""
+
+from typing import Any
+
+from mig.lib.api_helpers import HandlerResponse, create_handler_response
+from mig.lib.reqinfo import RequestInfo, unlistify_dict
+from mig.lib.users.permissions import check_users_permit
+from mig.lib.users.repository import UserRepository
+from mig.lib.users.user import User
+from mig.lib.users.validation import (
+    validate_distinguished_name,
+    validate_user_unique_id,
+)
+
+USER_TEMPLATE_FIELDS = [
+    "unique_id",
+    "comment",
+    "country",
+    "created",
+    "distinguished_name",
+    "email",
+    "expire",
+    "full_name",
+    "locality",
+    "openid_names",
+    "organization",
+    "organization_unit",
+    "state",
+    "role",
+]
+
+
+def _user_template_item(user: User) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in user.to_dict().items()
+        if key in USER_TEMPLATE_FIELDS
+    }
+
+
+def template_data_handler_get_users(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """Handles data for the users template.
+
+    Lists all users.
+    """
+    if not check_users_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    user_repo = UserRepository(configuration)
+
+    users = [
+        _user_template_item(user) for user in user_repo.read_all().values()
+    ]
+    return create_handler_response(200, data=users)
+
+
+def template_data_handler_get_users_popup(
+    configuration: object, request_info: RequestInfo
+) -> HandlerResponse:
+    """Handles data for the users popup template.
+
+    Finds a user matching either a given unique ID or distinguished name. Fails
+    if neither are passed, or any of them are invalid, or if the user is not
+    found.
+    """
+    if not check_users_permit(configuration, request_info.client_id):
+        return create_handler_response(
+            403, error="you are not permitted to manage account requests"
+        )
+
+    user_repo = UserRepository(configuration)
+
+    user_unique_id = request_info.arg_value("user_unique_id", str)
+    if user_unique_id and not validate_user_unique_id(user_unique_id):
+        return create_handler_response(
+            400, error="user_unique_id must be valid"
+        )
+
+    user_dn = request_info.arg_value("user_dn", str)
+    if user_dn and not validate_distinguished_name(user_dn):
+        return create_handler_response(400, error="user_dn must be valid")
+
+    if user_unique_id:
+        user = user_repo.read_by_unique_id(user_unique_id)
+    elif user_dn:
+        user = user_repo.read_by_dn(user_dn)
+    else:
+        return create_handler_response(
+            400, error="you must specify either user_dn or user_unique_id"
+        )
+
+    if user is None:
+        return create_handler_response(404, error="user not found")
+
+    return create_handler_response(200, data=_user_template_item(user))
+
+
+def normalize_inputs_get_accountreqs_users_popup(
+    request_data: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Convert MiG style wrapped request data to a standard data structure.
+    """
+    return unlistify_dict(dict(request_data))

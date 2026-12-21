@@ -49,7 +49,7 @@ import os
 import sys
 from io import BytesIO
 
-from mig.lib.accountreqs import templates as accountreqs_templates
+from mig.lib.admin import templates as admin_templates
 from mig.lib.peers import templates as peers_templates
 from mig.lib.reqinfo import coalesce_request, unwrap_coalesce_request_exceptions
 from mig.shared import returnvalues
@@ -109,13 +109,13 @@ def main(client_id, user_arguments_dict, environ=None, configuration=None):
 
 
 TMPL_DATA_HANDLERS = {
-    **accountreqs_templates.TMPL_DATA_HANDLERS,
+    **admin_templates.TMPL_DATA_HANDLERS,
     **peers_templates.TMPL_DATA_HANDLERS,
 }
 
 
 NORMALIZE_INPUTS_BY_PACKAGE = {
-    **accountreqs_templates.NORMALIZE_INPUTS_BY_PACKAGE,
+    **admin_templates.NORMALIZE_INPUTS_BY_PACKAGE,
     **peers_templates.NORMALIZE_INPUTS_BY_PACKAGE,
 }
 
