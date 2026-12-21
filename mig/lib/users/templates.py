@@ -55,6 +55,12 @@ USER_TEMPLATE_FIELDS = [
 ]
 
 
+def _not_permitted_response() -> HandlerResponse:
+    return create_handler_response(
+        403, error="you are not permitted to manage users"
+    )
+
+
 def _user_template_item(user: User) -> dict[str, Any]:
     return {
         key: value
@@ -71,9 +77,7 @@ def template_data_handler_get_users_table(
     Lists all users.
     """
     if not check_users_permit(configuration, request_info.client_id):
-        return create_handler_response(
-            403, error="you are not permitted to manage account requests"
-        )
+        return _not_permitted_response()
 
     user_repo = UserRepository(configuration)
 
@@ -93,9 +97,7 @@ def template_data_handler_get_users_popup(
     found.
     """
     if not check_users_permit(configuration, request_info.client_id):
-        return create_handler_response(
-            403, error="you are not permitted to manage account requests"
-        )
+        return _not_permitted_response()
 
     user_repo = UserRepository(configuration)
 
@@ -124,7 +126,7 @@ def template_data_handler_get_users_popup(
     return create_handler_response(200, data=_user_template_item(user))
 
 
-def normalize_inputs_get_accountreqs_users_popup(
+def normalize_inputs_get_users_popup(
     request_data: dict[str, Any],
 ) -> dict[str, Any]:
     """
@@ -139,5 +141,5 @@ HANDLERS = {
 }
 
 NORMALIZE_INPUTS = {
-    "GET /users/popup": normalize_inputs_get_accountreqs_users_popup,
+    "GET /users/popup": normalize_inputs_get_users_popup,
 }

@@ -74,8 +74,8 @@ class UsersTemplatesTestCase(MigTestCase, UserAssertMixin):
         )
 
 
-class TestDataHandlerUsers(UsersTemplatesTestCase):
-    """Unit tests of template_data_handler_get_users."""
+class TestDataHandlerUsersTable(UsersTemplatesTestCase):
+    """Unit tests of template_data_handler_get_users_table."""
 
     def test_nonadmin_returns_permission_denied(self):
         actual_resp, actual_data = template_data_handler_get_users_table(
@@ -88,7 +88,7 @@ class TestDataHandlerUsers(UsersTemplatesTestCase):
 
         expected_resp = {
             "status": 403,
-            "error": "you are not permitted to manage account requests",
+            "error": "you are not permitted to manage users",
             "message": None,
         }
         self.assertEqual(actual_data, {})
@@ -135,7 +135,7 @@ class TestDataHandlerUsersPopup(UsersTemplatesTestCase):
 
         expected_resp = {
             "status": 403,
-            "error": "you are not permitted to manage account requests",
+            "error": "you are not permitted to manage users",
             "message": None,
         }
         self.assertEqual(actual_data, {})
