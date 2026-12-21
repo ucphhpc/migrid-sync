@@ -1,7 +1,7 @@
 #
 # --- BEGIN_HEADER ---
 #
-# validation - validation of account requests api input
+# validation - validation of users datainterface input
 # Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
 #
 # This file is part of MiG.
