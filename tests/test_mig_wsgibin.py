@@ -194,11 +194,24 @@ class FakeBackend:
         return _import_module
 
 
-class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
-    """WSGI glue test cases"""
+class MigWsgibinTestCase(MigTestCase):
+    """Common logic for test cases."""
 
     def _provide_configuration(self):
         return "testconfig"
+
+    def get_application_kwargs(
+        self, fake_backend: FakeBackend
+    ) -> dict[str, Any]:
+        return {
+            "configuration": self.configuration,
+            "_import_module": fake_backend.to_import_module(),
+            "_set_os_environ": False,
+        }
+
+
+class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
+    """WSGI glue test cases"""
 
     def before_each(self):
         self.fake_backend = FakeBackend()
@@ -209,15 +222,6 @@ class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
             self.fake_wsgi.start_response,
         )
         self.application_kwargs = self.get_application_kwargs(self.fake_backend)
-
-    def get_application_kwargs(
-        self, fake_backend: FakeBackend
-    ) -> dict[str, Any]:
-        return {
-            "configuration": self.configuration,
-            "_import_module": fake_backend.to_import_module(),
-            "_set_os_environ": False,
-        }
 
     def assertHtmlTitle(self, value, title_text=None, trim_newlines=False):
         assert title_text is not None
@@ -307,12 +311,9 @@ TEST_TEMPLATE_CACHE_DIR = os.path.join(TEST_OUTPUT_DIR, "__template_cache__")
 
 
 class MigWsgibin_output_objects(
-    MigTestCase, WsgiAssertMixin, SnapshotAssertMixin
+    MigWsgibinTestCase, WsgiAssertMixin, SnapshotAssertMixin
 ):
     """Unit tests for output_object related part of wsgi functions."""
-
-    def _provide_configuration(self):
-        return "testconfig"
 
     def after_each(self):
         shutil.rmtree(TEST_TEMPLATE_CACHE_DIR, ignore_errors=True)
@@ -325,11 +326,7 @@ class MigWsgibin_output_objects(
             self.fake_wsgi.environ,
             self.fake_wsgi.start_response,
         )
-        self.application_kwargs = dict(
-            configuration=self.configuration,
-            _import_module=self.fake_backend.to_import_module(),
-            _set_os_environ=False,
-        )
+        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     def _arrange_use_of_testplugin(self):
         templates_division = self.configuration.division("TEMPLATES")
@@ -434,14 +431,11 @@ class MigWsgibin_output_objects(
 
 
 class MigWsgibin_input_object(
-    MigTestCase, WsgiAssertMixin, SnapshotAssertMixin
+    MigWsgibinTestCase, WsgiAssertMixin, SnapshotAssertMixin
 ):
     """Unit tests for input_object related part of wsgi functions."""
 
     DUMMY_BYTES = "dummyæøå-ßßß-value".encode("utf-8")
-
-    def _provide_configuration(self):
-        return "testconfig"
 
     def before_each(self):
         self.fake_backend = FakeBackend()
@@ -465,11 +459,7 @@ class MigWsgibin_input_object(
             self.fake_wsgi.environ,
             self.fake_wsgi.start_response,
         )
-        self.application_kwargs = dict(
-            configuration=self.configuration,
-            _import_module=self.fake_backend.to_import_module(),
-            _set_os_environ=False,
-        )
+        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     # NOTE: enabled with underlying wsgi use of Fieldstorage fixed
     def test_put_text_plain_with_binary_input_succeeds(self):
