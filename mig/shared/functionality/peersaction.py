@@ -276,7 +276,7 @@ def process_peer_action(
         if raw_expire:
             expire = datetime.datetime.strptime(raw_expire, "%Y-%m-%d")
             if now + datetime.timedelta(days=peers_expire_min_days) > expire:
-                raise ValueError("specified expire is in the past!")
+                raise ValueError("specified expire is too short, must be more than %d days in the future" % peers_expire_min_days)
             if now + datetime.timedelta(days=peers_expire_max_days) < expire:
                 raise ValueError("specified expire is too far in the future!")
         elif action in ["remove", "reject"]:

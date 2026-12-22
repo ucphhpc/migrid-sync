@@ -29,16 +29,21 @@
 
 from __future__ import print_function
 
+import csv
 import importlib
 import os
 import shutil
 import sys
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from time import mktime
 
 import mig.shared.returnvalues as returnvalues
-from mig.shared.base import client_id_dir
+from mig.shared.base import (
+    client_id_dir,
+    distinguished_name_to_user,
+    fill_distinguished_name,
+)
 from mig.shared.functionality.peersaction import _main as submain
 from tests.support import (
     MIG_BASE,
@@ -175,14 +180,14 @@ class MigSharedFunctionalityPeersaction(
     def test_creating_a_peer(self):
         self.configuration.site_enable_peers = True
         self.logger.forgive_errors()
-        expire_in_3_days = int(
-            mktime((date.today() + timedelta(days=3)).timetuple())
+        expire_in_8_days = datetime.fromtimestamp(
+            mktime((date.today() + timedelta(days=8)).timetuple())
         )
         payload = {
             "action": ["accept"],
-            "peers_label": [],
+            "peers_label": [""],
             "peers_kind": ["collaboration"],
-            "peers_expire": [str(expire_in_3_days)],
+            "peers_expire": [expire_in_8_days.date().isoformat()],
             "peers_format": ["userid"],
             "peers_content": [self.TEST_PEER_DN],
             "peers_invite": "",
@@ -203,7 +208,23 @@ class MigSharedFunctionalityPeersaction(
         self.assertEqual(status, returnvalues.OK)
         content = self.assertUserPeers(self.TEST_CLIENT_DN)
         self.assertIn(self.TEST_PEER_DN, content)
+        # Validate that the content is equal to the posted payload
+        self.assertEqual(
+            content[self.TEST_PEER_DN]["label"], payload["peers_label"][0]
+        )
+        self.assertEqual(
+            content[self.TEST_PEER_DN]["kind"], payload["peers_kind"][0]
+        )
+        self.assertEqual(
+            content[self.TEST_PEER_DN]["expire"], payload["peers_expire"][0]
+        )
+        expected_peer = distinguished_name_to_user(self.TEST_PEER_DN)
+        created_peer = distinguished_name_to_user(
+            content[self.TEST_PEER_DN]["distinguished_name"]
+        )
+        self.assertDictEqual(expected_peer, created_peer)
 
+        # Validate that an email was sent to the admin
         fake_send_email = self.configuration.context_get("notifier").send_email
         self.assertTrue(fake_send_email.called_once)
         self.assertTrue(fake_send_email.email_was_sent_to("admin@example.com"))
@@ -239,6 +260,36 @@ class MigSharedFunctionalityPeersaction(
             environ=self.test_environ,
             _safe_handler=fake_safe_handler,
         )
+
+        # Validate that the content is equal to the posted payload
+        self.assertEqual(status, returnvalues.OK)
+        request_response = self.assertUserPeers(self.TEST_CLIENT_DN)
+        self.assertEqual(len(request_response), 3)
+
+        # Validate the csv content
+        expected_peers = {
+            fill_distinguished_name(csv_peer_user)[
+                "distinguished_name"
+            ]: csv_peer_user
+            for csv_peer_user in list(
+                csv.DictReader(content.splitlines(), delimiter=";")
+            )
+        }
+        for peer_dn, peer_dict in request_response.items():
+            self.assertEqual(peer_dict["label"], payload["peers_label"][0])
+            self.assertEqual(peer_dict["kind"], payload["peers_kind"][0])
+            self.assertEqual(peer_dict["expire"], payload["peers_expire"][0])
+
+            self.assertIn(peer_dict["distinguished_name"], expected_peers)
+            expected_peer = distinguished_name_to_user(
+                expected_peers[peer_dict["distinguished_name"]][
+                    "distinguished_name"
+                ]
+            )
+            created_peer = distinguished_name_to_user(
+                peer_dict["distinguished_name"]
+            )
+            self.assertDictEqual(expected_peer, created_peer)
 
         fake_send_email = self.configuration.context_get("notifier").send_email
         self.assertTrue(fake_send_email.email_was_sent_to("admin@example.com"))
