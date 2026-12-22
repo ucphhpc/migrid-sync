@@ -67,7 +67,8 @@ from mig.shared.serial import dump, load
 from mig.shared.url import urlencode
 from mig.shared.useradm import get_full_user_map
 
-peer_actions = ["import", "add", "remove", "update", "accept", "reject"]
+peers_non_removal_actions = ["import", "add", "update", "accept"]
+peer_actions = ["remove", "reject"] + peers_non_removal_actions
 
 
 def signature():
@@ -187,7 +188,7 @@ Please contact the %s site support (%s) if you think it should be enabled.
     action = accepted["action"][-1].strip()
     kind = accepted["peers_kind"][-1].strip()
 
-    if action in ["add", "import", "accept", "update"] and kind == "":
+    if action in peers_non_removal_actions and kind == "":
         output_objects.append(
             {
                 "object_type": "error_text",
@@ -434,7 +435,7 @@ def process_peer_action(
         # since they are both required for all peers
         user.update({"expire": expire, "kind": kind})
 
-        add_label = action in ["update", "import", "add", "accept"]
+        add_label = action in peers_non_removal_actions
         if add_label:
             user.update({"label": label})
 
