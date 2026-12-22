@@ -213,7 +213,7 @@ Please contact the %s site support (%s) if you think it should be enabled.
             }
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
-    if kind not in peer_kinds:
+    if kind not in peer_kinds and kind != "":
         output_objects.append(
             {
                 "object_type": "error_text",
