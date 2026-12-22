@@ -494,7 +494,9 @@ def application(
         _logger.error("WSGI %s output formatting failed" % output_format)
         output = "Error: output could not be correctly delivered!"
 
-    content_length = len(output)
+    # NOTE: The return Content-Length header must specify the length of the
+    #       output body in bytes. That is why we must encode the output here.
+    content_length = len(output.encode())
     if "Content-Length" not in dict(response_headers):
         # _logger.debug("WSGI adding explicit content length %s" % content_length)
         response_headers.append(("Content-Length", "%d" % content_length))
