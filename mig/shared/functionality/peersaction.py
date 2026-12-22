@@ -67,7 +67,8 @@ from mig.shared.serial import dump, load
 from mig.shared.url import urlencode
 from mig.shared.useradm import get_full_user_map
 
-peer_actions = ["import", "add", "remove", "update", "accept", "reject"]
+peers_non_removal_actions = ["import", "add", "update", "accept"]
+peer_actions = ["remove", "reject"] + peers_non_removal_actions
 
 
 def signature():
@@ -76,7 +77,7 @@ def signature():
     defaults = {
         "action": REJECT_UNSET,
         "peers_label": [""],
-        "peers_kind": REJECT_UNSET,
+        "peers_kind": [""],
         "peers_expire": [""],
         "peers_format": REJECT_UNSET,
         "peers_content": REJECT_UNSET,
@@ -182,9 +183,21 @@ Please contact the %s site support (%s) if you think it should be enabled.
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
 
+    # Validate that the kind is set if we are adding, importing, accepting, updating.
+    # Allowing it to be unset for remove and reject actions.
     action = accepted["action"][-1].strip()
-    label = accepted["peers_label"][-1].strip()
     kind = accepted["peers_kind"][-1].strip()
+
+    if action in peers_non_removal_actions and kind == "":
+        output_objects.append(
+            {
+                "object_type": "error_text",
+                "text": "Kind must be set for add, import, accept and update actions",
+            }
+        )
+        return (output_objects, returnvalues.CLIENT_ERROR)
+
+    label = accepted["peers_label"][-1].strip()
     raw_expire = accepted["peers_expire"][-1].strip()
     peers_content = accepted["peers_content"]
     peers_format = accepted["peers_format"][-1].strip()
@@ -200,7 +213,7 @@ Please contact the %s site support (%s) if you think it should be enabled.
             }
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
-    if kind not in peer_kinds:
+    if kind not in peer_kinds and kind != "":
         output_objects.append(
             {
                 "object_type": "error_text",
@@ -276,9 +289,9 @@ def process_peer_action(
         if raw_expire:
             expire = datetime.datetime.strptime(raw_expire, "%Y-%m-%d")
             if now + datetime.timedelta(days=peers_expire_min_days) > expire:
-                raise ValueError("specified expire is in the past!")
+                raise ValueError("specified expire is too short, must be more than %d days in the future!" % peers_expire_min_days)
             if now + datetime.timedelta(days=peers_expire_max_days) < expire:
-                raise ValueError("specified expire is too far in the future!")
+                raise ValueError("specified expire is too far, must be less than %d days in the future!" % peers_expire_max_days)
         elif action in ["remove", "reject"]:
             # NOTE: we don't require an expire date for removes and rejects
             expire = now
@@ -418,14 +431,13 @@ def process_peer_action(
         peer_id = user["distinguished_name"]
         cur_peer = all_peers.get(peer_id, {})
 
-        # expire is unconditionally reset on any peer operation
-        user.update({"expire": expire})
+        # expire and kind is unconditionally reset on any peer operation
+        # since they are both required for all peers
+        user.update({"expire": expire, "kind": kind})
 
-        perform_update = action == "update"
-        if perform_update:
-            label = updates["label"]
-            kind = updates["kind"]
-            user.update({"label": label, "kind": kind, "expire": expire})
+        add_label = action in peers_non_removal_actions
+        if add_label:
+            user.update({"label": label})
 
         if "add" == action:
             all_peers[peer_id] = user
