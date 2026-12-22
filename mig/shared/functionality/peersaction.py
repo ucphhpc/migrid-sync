@@ -276,9 +276,9 @@ def process_peer_action(
         if raw_expire:
             expire = datetime.datetime.strptime(raw_expire, "%Y-%m-%d")
             if now + datetime.timedelta(days=peers_expire_min_days) > expire:
-                raise ValueError("specified expire is in the past!")
+                raise ValueError("specified expire is too short, must be more than %d days in the future!" % peers_expire_min_days)
             if now + datetime.timedelta(days=peers_expire_max_days) < expire:
-                raise ValueError("specified expire is too far in the future!")
+                raise ValueError("specified expire is too far, must be less than %d days in the future!" % peers_expire_max_days)
         elif action in ["remove", "reject"]:
             # NOTE: we don't require an expire date for removes and rejects
             expire = now
@@ -418,14 +418,13 @@ def process_peer_action(
         peer_id = user["distinguished_name"]
         cur_peer = all_peers.get(peer_id, {})
 
-        # expire is unconditionally reset on any peer operation
-        user.update({"expire": expire})
+        # expire and kind is unconditionally reset on any peer operation
+        # since they are both required for all peers
+        user.update({"expire": expire, "kind": kind})
 
-        perform_update = action == "update"
-        if perform_update:
-            label = updates["label"]
-            kind = updates["kind"]
-            user.update({"label": label, "kind": kind, "expire": expire})
+        add_label = action in ["update", "import", "add", "accept"]
+        if add_label:
+            user.update({"label": label})
 
         if "add" == action:
             all_peers[peer_id] = user
