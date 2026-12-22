@@ -189,7 +189,7 @@ class RequestInfo:
         user = distinguished_name_to_user(client_id)
         return cls(
             method=method,
-            route="{} /{}".format(method, request_type),
+            route="{} /{}".format(method, "/".join(request_type.split("__"))),
             full_route="/{}/{}".format(request_package, request_type),
             csrf_token=csrf_token,
             client_id=client_id,

@@ -78,7 +78,7 @@ def post_forward(
     accreq_repo = AccountRequestRepository(configuration)
     user_repo = UserRepository(configuration)
 
-    accreq_ids = request_info.arg_value("account_request_ids", list)
+    accreq_ids = request_info.arg_value("accreq_ids", list)
     if not accreq_ids:
         return create_handler_response(
             400, error="no account request ids given"
@@ -137,7 +137,7 @@ def post_reject(
     accreq_repo = AccountRequestRepository(configuration)
     user_repo = UserRepository(configuration)
 
-    accreq_ids = request_info.arg_value("account_request_ids", list)
+    accreq_ids = request_info.arg_value("accreq_ids", list)
     if not accreq_ids:
         return create_handler_response(
             400, error="no account request ids given"
@@ -176,16 +176,12 @@ def post_reject(
     )
 
 
-HANDLERS_BY_PACKAGE = {
-    "accountreqs": {
-        "GET /summary": get_summary,
-        "POST /forward": post_forward,
-        "POST /reject": post_reject,
-    },
+HANDLERS = {
+    "GET /accountreqs/summary": get_summary,
+    "POST /accountreqs/forward": post_forward,
+    "POST /accountreqs/reject": post_reject,
 }
 
-NORMALIZE_INPUTS_BY_PACKAGE = {
-    "accountreqs": {
-        "POST /reject": post_reject_normalize_inputs,
-    },
+NORMALIZE_INPUTS = {
+    "POST /accountreqs/reject": post_reject_normalize_inputs,
 }

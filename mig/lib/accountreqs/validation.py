@@ -23,7 +23,7 @@
 # --- END_HEADER ---
 #
 
-"""Implements validation functions for the account requests API."""
+"""Implements validation functions for the account requests datainterface."""
 
 from mig.shared.safeinput import (
     InputException,
@@ -93,40 +93,6 @@ def validate_query(query: str) -> bool:
     """
     try:
         valid_plain_text(query, max_length=256)
-    except InputException:
-        return False
-    else:
-        return True
-
-
-def validate_user_unique_id(unique_id: str) -> bool:
-    """Validate the given user unique ID.
-
-    Args:
-        accreq_id: User unique ID to validate.
-
-    Return:
-        True if the user unique ID is valid, False otherwise.
-    """
-    try:
-        valid_user_unique_id(unique_id)
-    except InputException:
-        return False
-    else:
-        return True
-
-
-def validate_distinguished_name(distinguished_name: str) -> bool:
-    """Validate the given distinguished name.
-
-    Args:
-        accreq_id: Distinguished name to validate.
-
-    Return:
-        True if the distinguished name is valid, False otherwise.
-    """
-    try:
-        valid_distinguished_name(distinguished_name)
     except InputException:
         return False
     else:
