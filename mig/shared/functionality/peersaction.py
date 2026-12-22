@@ -76,7 +76,7 @@ def signature():
     defaults = {
         "action": REJECT_UNSET,
         "peers_label": [""],
-        "peers_kind": REJECT_UNSET,
+        "peers_kind": [""],
         "peers_expire": [""],
         "peers_format": REJECT_UNSET,
         "peers_content": REJECT_UNSET,
@@ -182,9 +182,21 @@ Please contact the %s site support (%s) if you think it should be enabled.
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
 
+    # Validate that the kind is set if we are adding, importing, accepting, updating.
+    # Allowing it to be unset for remove and reject actions.
     action = accepted["action"][-1].strip()
-    label = accepted["peers_label"][-1].strip()
     kind = accepted["peers_kind"][-1].strip()
+
+    if action in ["add", "import", "accept", "update"] and kind == "":
+        output_objects.append(
+            {
+                "object_type": "error_text",
+                "text": "Kind must be set for add, import, accept and update actions",
+            }
+        )
+        return (output_objects, returnvalues.CLIENT_ERROR)
+
+    label = accepted["peers_label"][-1].strip()
     raw_expire = accepted["peers_expire"][-1].strip()
     peers_content = accepted["peers_content"]
     peers_format = accepted["peers_format"][-1].strip()
