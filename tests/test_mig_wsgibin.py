@@ -285,6 +285,9 @@ class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
             utf8_wsgi_result, utf8_wsgi, 200
         )
 
+        # Given that the utf8 characters are 2 bytes each when converted,
+        # the content length should be double the number
+        # of bytes compared to an ascii version with the same length.
         ascii_content_length = int(ascii_headers["Content-Length"])
         expected_utf8_content_length = (
             ascii_content_length
