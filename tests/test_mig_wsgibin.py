@@ -291,7 +291,7 @@ class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
 
         # Given that the characters in utf8_text each are 2 bytes when encoded
         # as UTF-8, the difference in Content-Length for each request should be
-        # be 4 bytes (utf8_text having size 8, and ascii_text having size 4).   
+        # be 4 bytes (utf8_text having size 8, and ascii_text having size 4).
         #
         # We first assert that the texts for each request have the expected
         # difference in bytes size.
