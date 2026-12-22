@@ -275,7 +275,7 @@ class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
             ascii_wsgi_result, ascii_wsgi, 200
         )
 
-        utf8_text = "ÆØÅÙ"
+        utf8_text = "ÆØÅÙ"  # 4 16 byte characters when UTF-8 encoded
         utf8_backend = FakeBackend()
         utf8_output_objects = [{"object_type": "title", "text": utf8_text}]
         utf8_backend.set_response(utf8_output_objects, returnvalues.OK)
@@ -289,16 +289,23 @@ class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
             utf8_wsgi_result, utf8_wsgi, 200
         )
 
-        # Given that the utf8 characters are 2 bytes each when converted,
-        # the content length should be double the number
-        # of bytes compared to an ascii version with the same length.
-        # We simplify this here by subtracting the bytes of the ascii text
-        # and adding the bytes of the utf8 text to the expected content length.
-        ascii_content_length = int(ascii_headers["Content-Length"])
+        # Given that the characters in utf8_text each are 2 bytes when encoded
+        # as UTF-8, the difference in Content-Length for each request should be
+        # be 4 bytes (utf8_text having size 8, and ascii_text having size 4).   
+        #
+        # We first assert that the texts for each request have the expected
+        # difference in bytes size.
+        expected_text_difference = 4
+        actual_text_difference = len(utf8_text.encode()) - len(
+            ascii_text.encode()
+        )
+        self.assertEqual(actual_text_difference, expected_text_difference)
+
+        # And then we assert that the Content-Length for the utf-8 request has
+        # the expected difference in size to the ascii request.
+        actual_ascii_content_length = int(ascii_headers["Content-Length"])
         expected_utf8_content_length = (
-            ascii_content_length
-            - len(ascii_text.encode())
-            + len(utf8_text.encode())
+            actual_ascii_content_length + expected_text_difference
         )
         actual_utf8_content_length = int(utf8_headers["Content-Length"])
         self.assertEqual(
