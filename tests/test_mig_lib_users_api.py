@@ -26,6 +26,7 @@
 """Unit tests for mig.lib.users.api."""
 
 from typing import Any
+from unittest.mock import Mock, patch
 
 from tests.support import MigTestCase
 from tests.support.usersupp import UserAssertMixin
@@ -38,6 +39,10 @@ TEST_ADMIN_CLIENT_ID = (
 TEST_NONADMIN_CLIENT_ID = (
     "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
     "emailAddress=nonadmin@example.com"
+)
+TEST_USER_CLIENT_ID = (
+    "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+    "emailAddress=user@example.com"
 )
 
 
@@ -56,10 +61,8 @@ class UsersAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
             self,
             TEST_ADMIN_CLIENT_ID,
             TEST_NONADMIN_CLIENT_ID,
+            TEST_USER_CLIENT_ID,
         )
-        self.fake_send_email = self.configuration.context_get(
-            "notifier"
-        ).send_email
 
     def assert_users_wsgi_request(
         self,
@@ -105,7 +108,7 @@ class TestGetSummary(UsersAPITestCase):
             "error": None,
             "data": {
                 "summary": {
-                    "total": 2,
+                    "total": 3,
                 },
             },
         }
@@ -116,6 +119,81 @@ class TestGetSummary(UsersAPITestCase):
         expected = {
             "status": 403,
             "error": "you are not permitted to manage users",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+
+class TestPostResetTwofactorKey(UsersAPITestCase):
+    """Unit test of POST /users/reset_twofactor_key"""
+
+    def test_returns_200(self) -> None:
+        actual = self.assert_users_wsgi_post(
+            "reset_twofactor_key",
+            TEST_ADMIN_CLIENT_ID,
+            user_dn=TEST_USER_CLIENT_ID,
+        )
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    @patch("mig.lib.users.api.reset_twofactor_key")
+    def test_returns_error(self, reset_twofactor_key_mock: Mock) -> None:
+        reset_twofactor_key_mock.return_value = False
+
+        actual = self.assert_users_wsgi_post(
+            "reset_twofactor_key",
+            TEST_ADMIN_CLIENT_ID,
+            user_dn=TEST_USER_CLIENT_ID,
+        )
+        expected = {
+            "status": 500,
+            "error": "error occurred resetting two-factor authentication key"
+            " for {}".format(TEST_USER_CLIENT_ID),
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    def test_returns_not_permitted(self) -> None:
+        actual = self.assert_users_wsgi_post(
+            "reset_twofactor_key",
+            TEST_NONADMIN_CLIENT_ID,
+            user_dn=TEST_USER_CLIENT_ID,
+        )
+        expected = {
+            "status": 403,
+            "error": "you are not permitted to manage users",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    def test_returns_error_for_invalid_user_dn(self) -> None:
+        actual = self.assert_users_wsgi_post(
+            "reset_twofactor_key", TEST_ADMIN_CLIENT_ID, user_dn=""
+        )
+        expected = {
+            "status": 400,
+            "error": "user_dn must be a valid x509 distinguished name",
+            "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    def test_returns_error_for_nonexisting_user_dn(self) -> None:
+        nonexisting_user_dn = (
+            "/C=DK/ST=NA/L=NA/O=Test Org/OU=NA/CN=Test User/"
+            "emailAddress=nonexisting@example.com"
+        )
+        actual = self.assert_users_wsgi_post(
+            "reset_twofactor_key",
+            TEST_ADMIN_CLIENT_ID,
+            user_dn=nonexisting_user_dn,
+        )
+        expected = {
+            "status": 404,
+            "error": "user not found",
             "data": {},
         }
         self.assertEqual(actual, expected)

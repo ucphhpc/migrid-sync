@@ -33,5 +33,5 @@ HANDLERS_BY_PACKAGE = {
 }
 
 NORMALIZE_INPUTS_BY_PACKAGE = {
-    "admin": {**accountreqs_api.NORMALIZE_INPUTS},
+    "admin": {**accountreqs_api.NORMALIZE_INPUTS, **users_api.NORMALIZE_INPUTS},
 }
