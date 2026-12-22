@@ -28,10 +28,11 @@
 
 """Shared HTML generators"""
 
-from __future__ import absolute_import, print_function
+from __future__ import annotations
 
 import os
 import sys
+from typing import Any
 
 from mig.lib.templates import get_packages_init_js_loaders
 from mig.shared.base import client_id_dir, requested_backend
@@ -46,8 +47,13 @@ from mig.shared.defaults import (
 ICONS_ONLY, TEXT_ONLY = "ICONS_ONLY", "TEXT_ONLY"
 
 
-def get_menu_items(user_settings=None):
+def get_menu_items(user_settings: dict[str, Any] | None = None):
     """Return list of menu items to show for user with user_settings"""
+
+    use_v4_ui = (
+        user_settings is not None
+        and user_settings.get("USER_INTERFACE", "V3") == "V4"
+    )
 
     # Define all possible menu items
     menu_items = {}
@@ -176,15 +182,12 @@ def get_menu_items(user_settings=None):
     }
     menu_items["peers"] = {
         "class": "peers fas fa-address-card",
-        "url": "peers.py",
+        "url": (
+            "javascript:migappBootstrap('peers')" if use_v4_ui else "peers.py"
+        ),
         "title": "Peers",
         "hover": "Vouch for collaboration partner or course participant accounts",
     }
-    if (
-        user_settings is not None
-        and user_settings.get("USER_INTERFACE", "V3") == "V4"
-    ):
-        menu_items["peers"]["url"] = "javascript:migappBootstrap('peers')"
     menu_items["docs"] = {
         "class": "docs fas fa-book",
         "url": "docs.py",
@@ -199,7 +202,11 @@ def get_menu_items(user_settings=None):
     }
     menu_items["migadmin"] = {
         "class": "migadmin fas fa-user-lock",
-        "url": "migadmin.py",
+        "url": (
+            "javascript:migappBootstrap('admin')"
+            if use_v4_ui
+            else "migadmin.py"
+        ),
         "title": "Server Admin",
         "hover": "Administrate this server",
     }
