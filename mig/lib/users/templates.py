@@ -29,6 +29,7 @@ from typing import Any
 
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo, unlistify_dict
+from mig.lib.users.api import not_permitted_response
 from mig.lib.users.permissions import check_users_permit
 from mig.lib.users.repository import UserRepository
 from mig.lib.users.user import User
@@ -55,12 +56,6 @@ USER_TEMPLATE_FIELDS = [
 ]
 
 
-def _not_permitted_response() -> HandlerResponse:
-    return create_handler_response(
-        403, error="you are not permitted to manage users"
-    )
-
-
 def _user_template_item(user: User) -> dict[str, Any]:
     return {
         key: value
@@ -77,7 +72,7 @@ def template_data_handler_get_users_table(
     Lists all users.
     """
     if not check_users_permit(configuration, request_info.client_id):
-        return _not_permitted_response()
+        return not_permitted_response()
 
     user_repo = UserRepository(configuration)
 
@@ -97,7 +92,7 @@ def template_data_handler_get_users_popup(
     found.
     """
     if not check_users_permit(configuration, request_info.client_id):
-        return _not_permitted_response()
+        return not_permitted_response()
 
     user_repo = UserRepository(configuration)
 
