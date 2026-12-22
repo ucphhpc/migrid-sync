@@ -26,9 +26,10 @@
 """API route handlers for server administration."""
 
 from mig.lib.accountreqs import api as accountreqs_api
+from mig.lib.users import api as users_api
 
 HANDLERS_BY_PACKAGE = {
-    "admin": {**accountreqs_api.HANDLERS},
+    "admin": {**accountreqs_api.HANDLERS, **users_api.HANDLERS},
 }
 
 NORMALIZE_INPUTS_BY_PACKAGE = {
