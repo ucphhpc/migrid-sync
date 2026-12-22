@@ -418,14 +418,13 @@ def process_peer_action(
         peer_id = user["distinguished_name"]
         cur_peer = all_peers.get(peer_id, {})
 
-        # expire is unconditionally reset on any peer operation
-        user.update({"expire": expire})
+        # expire and kind is unconditionally reset on any peer operation
+        # since they are both required for all peers
+        user.update({"expire": expire, "kind": kind})
 
-        perform_update = action == "update"
-        if perform_update:
-            label = updates["label"]
-            kind = updates["kind"]
-            user.update({"label": label, "kind": kind, "expire": expire})
+        add_label = action in ["update", "import", "add", "accept"]
+        if add_label:
+            user.update({"label": label})
 
         if "add" == action:
             all_peers[peer_id] = user
