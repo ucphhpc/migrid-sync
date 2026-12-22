@@ -28,7 +28,6 @@
 from datetime import datetime
 
 from mig.lib.accountreqs import AccountRequest
-from mig.shared.pwcrypto import make_hash, scramble_password
 from tests.support import MigTestCase
 from tests.support.useraccount import (
     TEST_PASSWORD_HASH,
@@ -45,6 +44,7 @@ class TestToDict(MigTestCase):
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "distinguished_name": "/C=DK/ST=NA/L=Copenhagen/O=Organization/OU=Unit/CN=Full Name/emailAddress=external@example.com",

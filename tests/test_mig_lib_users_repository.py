@@ -27,12 +27,10 @@
 
 import fcntl
 import os
-from datetime import datetime
 
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
 from mig.shared.defaults import user_db_filename
-from mig.shared.pwcrypto import make_hash, scramble_password
 from mig.shared.serial import dump
 from tests.support import MigTestCase
 from tests.support.useraccount import test_user
@@ -121,13 +119,68 @@ class TestReadAll(UserRepositoryTestCase):
         expected = {user.distinguished_name: user for user in users}
         self.assertEqual(actual, expected)
 
+    def test_offset_skips_expected_users(self) -> None:
+        repo = UserRepository(self.configuration)
+        for i in [1, 2]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+        expected = {}
+        for i in [3, 4, 5]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+            expected[user.distinguished_name] = user
+
+        actual = repo.read_all(offset=2)
+
+        self.assertEqual(actual, expected)
+
+    def test_limit_returns_expected_users(self) -> None:
+        repo = UserRepository(self.configuration)
+        expected = {}
+        for i in [1, 2, 3]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            expected[user.distinguished_name] = user
+            repo.save(user)
+        for i in [4, 5]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+
+        actual = repo.read_all(limit=3)
+
+        self.assertEqual(actual, expected)
+
+    def test_offset_and_limit_combined(self) -> None:
+        repo = UserRepository(self.configuration)
+        for i in [1, 2, 3]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+        expected = {}
+        for i in [4, 5]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+            expected[user.distinguished_name] = user
+        for i in [6, 7]:
+            user = test_user()
+            user.email = "external_%d@example.com" % i
+            repo.save(user)
+
+        actual = repo.read_all(offset=3, limit=2)
+
+        self.assertEqual(actual, expected)
+
 
 class TestUserSearchFilter(UserRepositoryTestCase):
     """Unit tests for UserSearchFilter."""
 
     def test_includes_user_with_email(self) -> None:
         user = test_user()
-        search_filter = UserSearchFilter(email="external@example.com")
+        search_filter = UserSearchFilter(email=user.email)
 
         actual = search_filter.include(user)
 

@@ -125,7 +125,13 @@ class RequestInfo:
         if arg not in args:
             return type_of_value()
         value = args[arg]
-        assert isinstance(value, type_of_value)
+        if not isinstance(value, type_of_value):
+            raise ValueError(
+                "invalid value for argument {!r} expected {}, got {!r}",
+                arg,
+                type_of_value.__name__,
+                value,
+            )
         return value
 
     @classmethod
@@ -189,7 +195,7 @@ class RequestInfo:
         user = distinguished_name_to_user(client_id)
         return cls(
             method=method,
-            route="{} /{}".format(method, request_type),
+            route="{} /{}".format(method, "/".join(request_type.split("__"))),
             full_route="/{}/{}".format(request_package, request_type),
             csrf_token=csrf_token,
             client_id=client_id,

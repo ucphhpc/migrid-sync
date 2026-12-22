@@ -52,7 +52,7 @@ import os
 import sys
 from io import BytesIO
 
-from mig.lib.accountreqs import api as accountreqs_api
+from mig.lib.admin import api as admin_api
 from mig.lib.peers import api as peers_api
 from mig.lib.reqinfo import coalesce_request, unwrap_coalesce_request_exceptions
 from mig.shared import returnvalues
@@ -163,11 +163,11 @@ def main(client_id, user_arguments_dict, environ=None, configuration=None):
 
 
 HANDLERS_BY_PACKAGE = {}
-HANDLERS_BY_PACKAGE.update(accountreqs_api.HANDLERS_BY_PACKAGE)
+HANDLERS_BY_PACKAGE.update(admin_api.HANDLERS_BY_PACKAGE)
 HANDLERS_BY_PACKAGE.update(peers_api.HANDLERS_BY_PACKAGE)
 
 NORMALIZE_INPUTS_BY_PACKAGE = {}
-NORMALIZE_INPUTS_BY_PACKAGE.update(accountreqs_api.NORMALIZE_INPUTS_BY_PACKAGE)
+NORMALIZE_INPUTS_BY_PACKAGE.update(admin_api.NORMALIZE_INPUTS_BY_PACKAGE)
 NORMALIZE_INPUTS_BY_PACKAGE.update(peers_api.NORMALIZE_INPUTS_BY_PACKAGE)
 
 
