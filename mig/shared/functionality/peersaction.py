@@ -67,7 +67,8 @@ from mig.shared.serial import dump, load
 from mig.shared.url import urlencode
 from mig.shared.useradm import get_full_user_map
 
-peer_actions = ["import", "add", "remove", "update", "accept", "reject"]
+peers_non_removal_actions = ["import", "add", "update", "accept"]
+peer_actions = ["remove", "reject"] + peers_non_removal_actions
 
 
 def signature():
@@ -76,7 +77,7 @@ def signature():
     defaults = {
         "action": REJECT_UNSET,
         "peers_label": [""],
-        "peers_kind": REJECT_UNSET,
+        "peers_kind": [""],
         "peers_expire": [""],
         "peers_format": REJECT_UNSET,
         "peers_content": REJECT_UNSET,
@@ -182,9 +183,21 @@ Please contact the %s site support (%s) if you think it should be enabled.
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
 
+    # Validate that the kind is set if we are adding, importing, accepting, updating.
+    # Allowing it to be unset for remove and reject actions.
     action = accepted["action"][-1].strip()
-    label = accepted["peers_label"][-1].strip()
     kind = accepted["peers_kind"][-1].strip()
+
+    if action in peers_non_removal_actions and kind == "":
+        output_objects.append(
+            {
+                "object_type": "error_text",
+                "text": "Kind must be set for add, import, accept and update actions",
+            }
+        )
+        return (output_objects, returnvalues.CLIENT_ERROR)
+
+    label = accepted["peers_label"][-1].strip()
     raw_expire = accepted["peers_expire"][-1].strip()
     peers_content = accepted["peers_content"]
     peers_format = accepted["peers_format"][-1].strip()
@@ -200,7 +213,7 @@ Please contact the %s site support (%s) if you think it should be enabled.
             }
         )
         return (output_objects, returnvalues.CLIENT_ERROR)
-    if kind not in peer_kinds:
+    if kind not in peer_kinds and kind != "":
         output_objects.append(
             {
                 "object_type": "error_text",
@@ -422,7 +435,7 @@ def process_peer_action(
         # since they are both required for all peers
         user.update({"expire": expire, "kind": kind})
 
-        add_label = action in ["update", "import", "add", "accept"]
+        add_label = action in peers_non_removal_actions
         if add_label:
             user.update({"label": label})
 
