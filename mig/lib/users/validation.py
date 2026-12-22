@@ -1,0 +1,68 @@
+#
+# --- BEGIN_HEADER ---
+#
+# validation - validation of users datainterface input
+# Copyright (C) 2003-2026  The MiG Project by the Science HPC Center at UCPH
+#
+# This file is part of MiG.
+#
+# MiG is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# MiG is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software Foundation,
+# Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+#
+# --- END_HEADER ---
+#
+
+"""Implements validation functions for the users datainterface."""
+
+from mig.shared.safeinput import (
+    InputException,
+    valid_account_request_id,
+    valid_distinguished_name,
+    valid_plain_text,
+    valid_user_unique_id,
+)
+
+
+def validate_user_unique_id(unique_id: str) -> bool:
+    """Validate the given user unique ID.
+
+    Args:
+        accreq_id: User unique ID to validate.
+
+    Return:
+        True if the user unique ID is valid, False otherwise.
+    """
+    try:
+        valid_user_unique_id(unique_id)
+    except InputException:
+        return False
+    else:
+        return True
+
+
+def validate_distinguished_name(distinguished_name: str) -> bool:
+    """Validate the given distinguished name.
+
+    Args:
+        distinguished_name: Distinguished name to validate.
+
+    Return:
+        True if the distinguished name is valid, False otherwise.
+    """
+    try:
+        valid_distinguished_name(distinguished_name)
+    except InputException:
+        return False
+    else:
+        return True
