@@ -37,6 +37,7 @@ import unittest
 from configparser import ConfigParser
 from html.parser import HTMLParser
 from typing import Any
+from unittest.mock import Mock, patch
 
 import mig.shared.returnvalues as returnvalues
 
@@ -208,6 +209,28 @@ class MigWsgibinTestCase(MigTestCase):
             "_import_module": fake_backend.to_import_module(),
             "_set_os_environ": False,
         }
+
+    # TODO: integrate all of this in the default prepare_wsgi?
+    def _prepare_test(self, form_overrides=None, custom_env=None):
+        """Override common setup with form and environ values as needed"""
+
+        # Set up a wsgi input with non-ascii bytes and open it in binary mode
+        # If form_overrides is passed a list of tuples like [('key' 'val')] it
+        # produces a fake_wsgi input on the form: b'key=val'
+        self.fake_wsgi = prepare_wsgi(
+            self.configuration, "http://localhost/", form=form_overrides
+        )
+        # override the default environ fields from wsgisupp
+        if custom_env:
+            self.fake_wsgi.environ.update(custom_env)
+
+        self.application_args = (
+            self.fake_wsgi.environ,
+            self.fake_wsgi.start_response,
+        )
+        self.application_kwargs = self.get_application_kwargs(
+            getattr(self, "fake_backend")
+        )
 
 
 class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
@@ -398,6 +421,56 @@ class MigWsgibin_output_objects(
         output, _ = self.assertWsgiResponse(wsgi_result, self.fake_wsgi, 200)
         self.assertSnapshotOfHtmlContent(output)
 
+    def test_output_format_file_object_type_binary_returns(self) -> None:
+        test_form = [("output_format", "file")]
+        self._prepare_test(
+            test_form,
+        )
+        output_objects = [
+            {
+                "object_type": "binary",
+                "data": b"\x01\x02\x03\x04",
+            },
+        ]
+        self.fake_backend.set_response(output_objects, returnvalues.OK)
+
+        wsgi_result = migwsgi.application(
+            *self.application_args, **self.application_kwargs
+        )
+
+        output, headers = self.assertWsgiResponse(
+            wsgi_result, self.fake_wsgi, 200
+        )
+        self.assertEqual(output, "\x01\x02\x03\x04")
+        self.assertEqual(headers["Content-Length"], "4")
+
+    @patch.object(migwsgi, "download_block_size", 10)
+    def test_output_format_file_object_type_binary_multiple_chunks(
+        self,
+    ) -> None:
+        test_form = [("output_format", "file")]
+        binary_data = bytes(range(100))
+        self._prepare_test(
+            test_form,
+        )
+        output_objects = [
+            {
+                "object_type": "binary",
+                "data": binary_data,
+            },
+        ]
+        self.fake_backend.set_response(output_objects, returnvalues.OK)
+
+        wsgi_result = migwsgi.application(
+            *self.application_args, **self.application_kwargs
+        )
+
+        output, headers = self.assertWsgiResponse(
+            wsgi_result, self.fake_wsgi, 200
+        )
+        self.assertEqual(output, binary_data.decode())
+        self.assertEqual(headers["Content-Length"], "100")
+
     def test_objects_with_type_template(self):
         output_objects = [
             {
@@ -447,26 +520,6 @@ class MigWsgibin_input_object(
     def before_each(self):
         self.fake_backend = FakeBackend()
         self.fake_wsgi = None
-
-    # TODO: integrate all of this in the default prepare_wsgi?
-    def _prepare_test(self, form_overrides=None, custom_env=None):
-        """Override common setup with form and environ values as needed"""
-
-        # Set up a wsgi input with non-ascii bytes and open it in binary mode
-        # If form_overrides is passed a list of tuples like [('key' 'val')] it
-        # produces a fake_wsgi input on the form: b'key=val'
-        self.fake_wsgi = prepare_wsgi(
-            self.configuration, "http://localhost/", form=form_overrides
-        )
-        # override the default environ fields from wsgisupp
-        if custom_env:
-            self.fake_wsgi.environ.update(custom_env)
-
-        self.application_args = (
-            self.fake_wsgi.environ,
-            self.fake_wsgi.start_response,
-        )
-        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     # NOTE: enabled with underlying wsgi use of Fieldstorage fixed
     def test_put_text_plain_with_binary_input_succeeds(self):

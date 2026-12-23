@@ -496,7 +496,9 @@ def application(
 
     # NOTE: The return Content-Length header must specify the length of the
     #       output body in bytes. That is why we must encode the output here.
-    content_length = len(output.encode())
+    if isinstance(output, str):
+        output = output.encode()
+    content_length = len(output)
     if "Content-Length" not in dict(response_headers):
         # _logger.debug("WSGI adding explicit content length %s" % content_length)
         response_headers.append(("Content-Length", "%d" % content_length))
