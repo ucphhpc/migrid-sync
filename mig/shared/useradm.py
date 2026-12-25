@@ -518,8 +518,8 @@ def create_user_in_db(configuration, db_path, client_id, user, now, authorized,
                 unlock_user_db(flock)
             raise Exception("Failed to load user DB: '%s'" % db_path)
 
-    # Prevent alias and main_id clashes by refusing addition of new users with
-    # same value. We only allow renewal of existing users with match.
+    # Prevent alias, short_id and main_id clashes by refusing to add new users
+    # with identical value. We only allow renewal of existing users with match.
 
     # NOTE: careful to skip GDP project users here
     if configuration.user_openid_providers and \
@@ -529,6 +529,8 @@ def create_user_in_db(configuration, db_path, client_id, user, now, authorized,
                                  for (key, val) in user_db.items()])
             user_main_ids = dict([(key, val.get('main_id', None))
                                   for (key, val) in user_db.items()])
+            user_short_ids = dict([(key, val.get('short_id', None))
+                                  for (key, val) in user_db.items()])
         elif not is_gdp_user(configuration, client_id):
             user_aliases = dict([(key, val[configuration.user_openid_alias])
                                  for (key, val) in user_db.items() if not
@@ -536,15 +538,21 @@ def create_user_in_db(configuration, db_path, client_id, user, now, authorized,
             user_main_ids = dict([(key, val.get('main_id', None))
                                   for (key, val) in user_db.items() if not
                                   is_gdp_user(configuration, key)])
+            user_short_ids = dict([(key, val.get('short_id', None))
+                                  for (key, val) in user_db.items() if not
+                                  is_gdp_user(configuration, key)])
         else:
             user_aliases = {}
             user_main_ids = {}
+            user_short_ids = {}
 
         # NOTE: all (or no) users should have alias so default to None for hit
         alias = user.get(configuration.user_openid_alias, None)
         # NOTE: optional for accounts to have main_id so use UNSET to differ
         main_id = user.get('main_id', 'UNSET')
-        alias_conflict, main_id_conflict = False, False
+        # NOTE: optional for accounts to have short_id so use UNSET to differ
+        short_id = user.get('short_id', 'UNSET')
+        alias_conflict, main_id_conflict, short_id_conflict = 3 * (False, )
         if alias in user_aliases.values() and \
                 user_aliases.get(client_id, None) != alias:
             alias_conflict = True
@@ -559,18 +567,25 @@ def create_user_in_db(configuration, db_path, client_id, user, now, authorized,
                              if user_main_ids[i] == main_id]
             _logger.warning('create %r with main_id %r would conflict: %s' %
                             (client_id, main_id, ', '.join(conflict_list)))
+        if short_id in user_short_ids.values() and \
+                user_short_ids.get(client_id, None) != short_id:
+            short_id_conflict = True
+            conflict_list = [i for i in user_short_ids
+                             if user_short_ids[i] == short_id]
+            _logger.warning('create %r with short_id %r would conflict: %s' %
+                            (client_id, short_id, ', '.join(conflict_list)))
 
-        if alias_conflict or main_id_conflict:
+        if alias_conflict or main_id_conflict or short_id_conflict:
             if do_lock:
                 unlock_user_db(flock)
-            _logger.warning('refuse create %r with alias %s / id %s conflict'
-                            % (client_id, alias, main_id))
+            _logger.warning('refuse create %r with ID conflict: %s / %s / %s'
+                            % (client_id, alias, main_id, short_id))
             if verbose:
-                print('Attempting create user with alias %s / id %s conflict'
-                      % (alias, main_id))
+                print('Attempting create user with ID conflict: %s / %s / %s'
+                      % (alias, main_id, short_id))
             raise Exception(
-                'A conflicting user with alias %s / id %s already exists' %
-                (alias, main_id))
+                'A conflicting user with ID %s / %s / %s already exists' %
+                (alias, main_id, short_id))
 
     # Reject all other obviously invalid requests
     if invalid:
@@ -705,7 +720,7 @@ change."""
                         not isinstance(val, basestring) and \
                         isinstance(val, list):
                     val_list = updated_user.get(key, [])
-                    val_list += [i for i in val if not i in val_list]
+                    val_list += [i for i in val if i not in val_list]
                     updated_user[key] = val_list
                 elif val:
                     updated_user[key] = val
@@ -726,7 +741,7 @@ change."""
     short_id = user.get('short_id', '')
     # For cert users short_id is the full DN so we should ignore then
     if short_id and short_id != client_id and short_id.find(' ') == -1 and \
-            not short_id in openid_names:
+            short_id not in openid_names:
         openid_names.append(short_id)
     add_names = []
 
@@ -1281,7 +1296,7 @@ def fix_vgrid_sharelinks(conf_path, db_path, verbose=False, force=False):
             else:
                 links_dict = {}
 
-            if not share_id in links_dict:
+            if share_id not in links_dict:
                 user_path = os.readlink(sharelink_path)
                 if verbose:
                     print('Handle missing vgrid %s sharelink %s to %s (%s)' %
@@ -2594,7 +2609,7 @@ def _user_general_notify(user_id, targets, conf_path, db_path,
             user_fields[field] = user_dict.get(field, None)
 
     for (proto, address_list) in targets.items():
-        if not proto in configuration.notify_protocols + ['email']:
+        if proto not in configuration.notify_protocols + ['email']:
             errors.append('unsupported protocol: %s' % proto)
             continue
         for address in address_list:
