@@ -211,7 +211,11 @@ class MigWsgibinTestCase(MigTestCase):
         }
 
     # TODO: integrate all of this in the default prepare_wsgi?
-    def _prepare_test(self, form_overrides=None, custom_env=None):
+    def _prepare_test(
+        self,
+        form_overrides: list[tuple[str, Any]] | None = None,
+        custom_env: dict[str, str] | None = None,
+    ) -> None:
         """Override common setup with form and environ values as needed"""
 
         # Set up a wsgi input with non-ascii bytes and open it in binary mode
@@ -378,7 +382,7 @@ class MigWsgibin_output_objects(
         sys.path.append(TEST_DATA_DIR)
         self._register_check(lambda: sys.path.pop())
 
-        import testplugin
+        import testplugin  # type: ignore
 
         for package_name in testplugin.TEMPLATE_PACKAGES:
             os.makedirs(os.path.join(TEST_TEMPLATE_CACHE_DIR, package_name))
@@ -422,10 +426,7 @@ class MigWsgibin_output_objects(
         self.assertSnapshotOfHtmlContent(output)
 
     def test_output_format_file_object_type_binary_returns(self) -> None:
-        test_form = [("output_format", "file")]
-        self._prepare_test(
-            test_form,
-        )
+        self._prepare_test(form_overrides=[("output_format", "file")])
         output_objects = [
             {
                 "object_type": "binary",
@@ -448,11 +449,8 @@ class MigWsgibin_output_objects(
     def test_output_format_file_object_type_binary_multiple_chunks(
         self,
     ) -> None:
-        test_form = [("output_format", "file")]
         binary_data = bytes(range(100))
-        self._prepare_test(
-            test_form,
-        )
+        self._prepare_test(form_overrides=[("output_format", "file")])
         output_objects = [
             {
                 "object_type": "binary",
