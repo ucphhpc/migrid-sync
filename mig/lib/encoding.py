@@ -26,6 +26,8 @@
 
 """Encoding and decoding of bytes."""
 
+from __future__ import annotations
+
 
 def make_bytes(value: str | bytes, encoding: str = "utf-8") -> bytes:
     """Accepts a `str` or `bytes` value and ensures sure it is returned as
