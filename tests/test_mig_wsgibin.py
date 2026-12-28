@@ -27,6 +27,8 @@
 
 """Unit tests for the MiG WSGI glue"""
 
+from __future__ import annotations
+
 import codecs
 import importlib
 import os
