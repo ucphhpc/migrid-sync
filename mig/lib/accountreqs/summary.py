@@ -40,10 +40,13 @@ class AccountRequestsSummary:
     requested: int = 0
     peer_pending: int = 0
     peer_accepted: int = 0
+    total: int = 0
 
     def to_dict(self) -> dict[str, int]:
-        d = asdict(self)
-        return d
+        """Returns a dictionary representation of the summary, directly mapping
+        fields to dictionary items.
+        """
+        return asdict(self)
 
 
 def account_requests_summary(
@@ -59,13 +62,15 @@ def account_requests_summary(
         user_repo: The user repository.
 
     Returns:
-        A summary of account requests in different states.
+        A summary of total account requests, and account requests in different
+        states.
     """
 
-    summary = AccountRequestsSummary()
-
     all_users = list(user_repo.read_all().values())
-    for _accreq_id, accreq in accreq_repo.read_all():
+    all_accreqs = accreq_repo.read_all()
+    summary = AccountRequestsSummary(total=len(all_accreqs))
+
+    for _accreq_id, accreq in all_accreqs:
         peer_contacts = user_repo.search(
             UserSearchFilter(accreq.peers_email), all_users
         )
