@@ -545,6 +545,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
                     "requested": 0,
                     "peer_pending": 0,
                     "peer_accepted": 0,
+                    "total": 0,
                 },
             },
         }
@@ -552,11 +553,10 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
 
     def test_returns_expected_invalid_peer_contact(self):
         accreq_repo = AccountRequestRepository(self.configuration)
-        accreq_peer_contact_invalid = test_account_request()
-        accreq_peer_contact_invalid.peers_email = (
-            "invalid-peer-email@example.com"
+        accreq_peer_contact_invalid = test_account_request(
+            email="peer_contact_invalid@example.com",
+            peers_email="invalid-peer-email@example.com",
         )
-        accreq_peer_contact_invalid.email = "peer_contact_invalid@example.com"
         accreq_repo.save(accreq_peer_contact_invalid)
 
         actual = self._request_wsgi_get_summary()
@@ -570,6 +570,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
                     "requested": 0,
                     "peer_pending": 0,
                     "peer_accepted": 0,
+                    "total": 1,
                 },
             },
         }
@@ -578,8 +579,9 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_requested(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be left as requested
-        accreq_requested = test_account_request()
-        accreq_requested.email = "accreq_requested@example.com"
+        accreq_requested = test_account_request(
+            email="accreq_requested@example.com"
+        )
         accreq_repo.save(accreq_requested)
 
         actual = self._request_wsgi_get_summary()
@@ -593,6 +595,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
                     "requested": 1,
                     "peer_pending": 0,
                     "peer_accepted": 0,
+                    "total": 1,
                 }
             },
         }
@@ -601,8 +604,9 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_pending(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer pending
-        accreq_peer_pending = test_account_request()
-        accreq_peer_pending.email = "peer_pending@example.com"
+        accreq_peer_pending = test_account_request(
+            email="peer_pending@example.com"
+        )
         accreq_repo.save(accreq_peer_pending)
         add_pending_peers_to_client(
             self.configuration,
@@ -626,6 +630,7 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
                     "requested": 0,
                     "peer_pending": 1,
                     "peer_accepted": 0,
+                    "total": 1,
                 }
             },
         }
@@ -634,8 +639,9 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
     def test_returns_expected_peer_accepted(self):
         accreq_repo = AccountRequestRepository(self.configuration)
         # create an account request that should be set as peer accepted
-        accreq_peer_accepted = test_account_request()
-        accreq_peer_accepted.email = "accreq_peer_accepted@example.com"
+        accreq_peer_accepted = test_account_request(
+            email="accreq_peer_accepted@example.com"
+        )
         accreq_repo.save(accreq_peer_accepted)
         add_accepted_peers_to_client(
             self.configuration,
@@ -656,6 +662,69 @@ class TestGetSummary(AccountRequestAPITestCase, WsgiAssertMixin):
                     "requested": 0,
                     "peer_pending": 0,
                     "peer_accepted": 1,
+                    "total": 1,
+                }
+            },
+        }
+        self.assertEqual(actual, expected)
+
+    def test_returns_expected_total(self):
+        accreq_repo = AccountRequestRepository(self.configuration)
+
+        # create an account request with an invalid peer contact
+        accreq_peer_contact_invalid = test_account_request(
+            email="peer_contact_invalid@example.com",
+            peers_email="invalid-peer-email@example.com",
+        )
+        accreq_repo.save(accreq_peer_contact_invalid)
+
+        # create an account request that should be left as requested
+        accreq_requested = test_account_request(
+            email="accreq_requested@example.com"
+        )
+        accreq_repo.save(accreq_requested)
+
+        # create an account request that should be set as peer pending
+        accreq_peer_pending = test_account_request(
+            email="peer_pending@example.com"
+        )
+        accreq_repo.save(accreq_peer_pending)
+        add_pending_peers_to_client(
+            self.configuration,
+            TEST_PEER_CONTACT_CLIENT_ID,
+            [
+                (
+                    accreq_peer_pending.distinguished_name,
+                    accreq_peer_pending.to_dict(),
+                )
+            ],
+        )
+
+        # create an account request that should be set as peer accepted
+        accreq_peer_accepted = test_account_request(
+            email="accreq_peer_accepted@example.com"
+        )
+        accreq_repo.save(accreq_peer_accepted)
+        add_accepted_peers_to_client(
+            self.configuration,
+            TEST_PEER_CONTACT_CLIENT_ID,
+            {
+                accreq_peer_accepted.distinguished_name: accreq_peer_accepted.to_dict()
+            },
+        )
+
+        actual = self._request_wsgi_get_summary()
+
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {
+                "summary": {
+                    "invalid_peer_contact": 1,
+                    "requested": 1,
+                    "peer_pending": 1,
+                    "peer_accepted": 1,
+                    "total": 4,
                 }
             },
         }
