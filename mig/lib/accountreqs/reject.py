@@ -27,33 +27,46 @@
 
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from mig.lib.accountreqs import AccountRequest, AccountRequestRepository
 from mig.lib.users.repository import UserRepository, UserSearchFilter
 from mig.lib.users.user import User
+from mig.shared.base import canonical_user_with_peers, cert_field_map
+from mig.shared.defaults import keyword_auto
 from mig.shared.fileio import send_message_to_grid_notify
 from mig.shared.notification import Notifier, send_email
 
 REJECT_EMAIL_SUBJECT = (
     "{short_title} {auth_name} account request for {accreq_full_name} rejected"
 )
-REJECT_EMAIL_MESSAGE = """Dear {full_name}
+REJECT_EMAIL_MESSAGE = """*** IMPORTANT: direct replies to this automated message will NOT be read! ***
+This is an auto-generated account request rejection from {short_title}.
 
-An account request created with this e-mail address was rejected.
+Reject message: {reason}
 
-Rejected account request information:
-  ID: {accreq_id}
-  Created: {created}
-  Full name: {full_name}
-  E-mail: {email}
-  Organization: {organization}
-  Organizational unit: {organizational_unit}
-  Country: {country}
-  State: {state}
-  Locality: {locality}
-  Peer contact: {peers_full_name} <{peers_email}>
+Please refer to the inline form help and the online account sign up intros for
+detailed instructions.
 
-The reason for the rejection was:
-{reason}
+To try again with most fields pre-filled please head to:
+{anon_migoid_url}/cgi-sid/req{auth_type}.py?{accreq_query}
+
+Feel free to contact the site support ({support_email}) if you are still in doubt.
+
+Regards,
+The {short_title} site operators.
+
+> Rejected account request information:
+> > ID: {accreq_id}
+> > Created: {created}
+> > Full name: {full_name}
+> > E-mail: {email}
+> > Organization: {organization}
+> > Organizational unit: {organizational_unit}
+> > Country: {country}
+> > State: {state}
+> > Locality: {locality}
+> > Peer contact: {peers_full_name} <{peers_email}>
 """
 
 
@@ -137,7 +150,7 @@ def _send_reject_emails(
             accreq.email
         )
 
-    admin_email = configuration.admin_email
+    admin_email = configuration.admin_email  # type: ignore
     if not send_email(configuration, admin_email, email_subject, email_message):
         return "failed to send e-mail to admin {}".format(admin_email)
 
@@ -153,7 +166,7 @@ def _format_reject_email(
         A tuple of the subject and message
     """
     email_subject = REJECT_EMAIL_SUBJECT.format(
-        short_title=configuration.short_title,
+        short_title=configuration.short_title,  # type: ignore
         auth_name=accreq.auth_name,
         accreq_full_name=accreq.full_name,
     )
@@ -174,6 +187,32 @@ def _format_reject_email(
         state=accreq.state,
         locality=accreq.locality,
         reason=reason,
+        short_title=configuration.short_title,  # type: ignore
+        auth_type=accreq.auth_type,
+        accreq_query=_reject_email_account_request_query_string(
+            configuration, accreq
+        ),
+        anon_migoid_url=configuration.migserver_https_sid_url,  # type: ignore
+        support_email=configuration.support_email,  # type: ignore
     )
 
     return email_subject, email_message
+
+
+def _reject_email_account_request_query_string(
+    configuration: object, accreq: AccountRequest
+) -> str:
+    """Returns a query string for the account request page, that pre-fills the
+    fields of the page with the values of the rejected account request, in
+    order to make it easier to make another attempt at requesting access.
+    """
+    accreq_dict = accreq.to_dict()
+    accreq_fields = [
+        field for field in cert_field_map if accreq_dict.get(field)
+    ]
+    query_items = canonical_user_with_peers(
+        configuration, accreq_dict, accreq_fields
+    )
+    # Mark ID fields as readonly in the form to limit errors
+    query_items["ro_fields"] = keyword_auto
+    return urlencode(query_items)

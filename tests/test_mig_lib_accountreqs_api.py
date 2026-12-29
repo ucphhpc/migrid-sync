@@ -367,10 +367,35 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             auth_name=accreq_reject.auth_name,
             accreq_full_name=accreq_reject.full_name,
         )
-        expected_message = REJECT_EMAIL_MESSAGE.format(
-            reason="Reason to reject.",
-            accreq_id=accreq_id,
-            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+        expected_message = """*** IMPORTANT: direct replies to this automated message will NOT be read! ***
+This is an auto-generated account request rejection from MiG.
+
+Reject message: Reason to reject.
+
+Please refer to the inline form help and the online account sign up intros for
+detailed instructions.
+
+To try again with most fields pre-filled please head to:
+/cgi-sid/reqoid.py?country=DK&email=external%40example.com&full_name=Full+Name&locality=Copenhagen&organization=Organization&organizational_unit=Unit&state=NA&ro_fields=AUTO
+
+Feel free to contact the site support (support@example.com) if you are still in doubt.
+
+Regards,
+The MiG site operators.
+
+> Rejected account request information:
+> > ID: {accreq_id}
+> > Created: 2020-01-01 12:00:00
+> > Full name: Full Name
+> > E-mail: external@example.com
+> > Organization: Organization
+> > Organizational unit: Unit
+> > Country: DK
+> > State: NA
+> > Locality: Copenhagen
+> > Peer contact: Peer Contact Full Name <peer@unit.organization.edu>
+""".format(
+            accreq_id=accreq_id
         )
 
         for call_index in range(3):
@@ -417,10 +442,35 @@ class TestPostReject(AccountRequestAPITestCase, WsgiAssertMixin):
             auth_name=accreq_reject.auth_name,
             accreq_full_name=accreq_reject.full_name,
         )
-        expected_message = REJECT_EMAIL_MESSAGE.format(
-            reason="No reason given.",
-            accreq_id=accreq_id,
-            **accreq_reject.to_dict() | {"created": "2020-01-01 12:00:00"}
+        expected_message = """*** IMPORTANT: direct replies to this automated message will NOT be read! ***
+This is an auto-generated account request rejection from MiG.
+
+Reject message: No reason given.
+
+Please refer to the inline form help and the online account sign up intros for
+detailed instructions.
+
+To try again with most fields pre-filled please head to:
+/cgi-sid/reqoid.py?country=DK&email=external%40example.com&full_name=Full+Name&locality=Copenhagen&organization=Organization&organizational_unit=Unit&state=NA&ro_fields=AUTO
+
+Feel free to contact the site support (support@example.com) if you are still in doubt.
+
+Regards,
+The MiG site operators.
+
+> Rejected account request information:
+> > ID: {accreq_id}
+> > Created: 2020-01-01 12:00:00
+> > Full name: Full Name
+> > E-mail: external@example.com
+> > Organization: Organization
+> > Organizational unit: Unit
+> > Country: DK
+> > State: NA
+> > Locality: Copenhagen
+> > Peer contact: Peer Contact Full Name <peer@unit.organization.edu>
+""".format(
+            accreq_id=accreq_id
         )
 
         for call_index in range(3):
