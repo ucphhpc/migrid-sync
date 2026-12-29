@@ -27,6 +27,7 @@
 
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.accountreqs.permissions import check_account_requests_permit
+from mig.lib.accountreqs.validation import validate_account_request_ids
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo
 from mig.lib.users.create_user import create_user_from_account_request
@@ -54,6 +55,14 @@ def post_create(
     user_repo = UserRepository(configuration)
 
     accreq_ids = request_info.arg_value("accreq_ids", list)
+    if not accreq_ids:
+        return create_handler_response(
+            400, error="no account request ids given"
+        )
+    if not validate_account_request_ids(accreq_ids):
+        return create_handler_response(
+            400, error="invalid account request id(s) given"
+        )
 
     errors: dict[str, str] = {}
     successes: list[str] = []
@@ -67,7 +76,14 @@ def post_create(
             errors[accreq_id] = error_or_user
 
     return create_handler_response(
-        400 if errors else 200, errors=errors, successes=successes
+        400 if errors else 200,
+        error=(
+            "one or more errors occurred creating users, see data->errors"
+            if errors
+            else None
+        ),
+        errors=errors,
+        successes=successes,
     )
 
 
