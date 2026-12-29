@@ -30,7 +30,10 @@ from datetime import datetime, timedelta
 
 from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.peers.storage import add_accepted_peers_to_client
-from mig.lib.users.create_user import create_user_from_account_request
+from mig.lib.users.create_user import (
+    CreateUserError,
+    create_user_from_account_request,
+)
 from mig.lib.users.repository import UserRepository
 from mig.lib.users.user import User
 from mig.shared.defaults import user_db_filename
@@ -48,8 +51,8 @@ TEST_PEER_CONTACT = test_user(
     full_name=TEST_PEER_CONTACT_FULL_NAME, email=TEST_PEER_CONTACT_EMAIL
 )
 TEST_NOW = datetime(2026, 8, 1, 12, 0, 0)
-TEST_EXPIRE = (TEST_NOW + timedelta(days=31)).strftime("%Y-%m-%d")
-TEST_ACCREQ = test_account_request()
+TEST_EXPIRE = TEST_NOW + timedelta(days=31)
+TEST_EXPIRE_DATE = TEST_EXPIRE.strftime("%Y-%m-%d")
 
 
 class TestCreateUserFromAccountRequest(MigTestCase):
@@ -82,15 +85,99 @@ class TestCreateUserFromAccountRequest(MigTestCase):
         )
         UserRepository(self.configuration).save(TEST_PEER_CONTACT)
 
-    def test_created_user_can_be_read_from_repository(self) -> None:
+    def test_non_existing_account_request_raises_error(self) -> None:
         accreq_repo = AccountRequestRepository(self.configuration)
         user_repo = UserRepository(self.configuration)
-        accreq_id = accreq_repo.save(TEST_ACCREQ)
+        nonexisting_accreq_id = "tmp12345678"
+
+        with self.assertRaises(CreateUserError) as raised:
+            _ = create_user_from_account_request(
+                self.configuration,
+                accreq_repo,
+                user_repo,
+                nonexisting_accreq_id,
+            )
+
+        self.assertEqual(raised.exception.message, "account request not found")
+
+    def test_non_existing_peer_contact_raises_error(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
+        accreq = test_account_request(
+            peers_email="nonexistingpeer@example.com", expire=TEST_EXPIRE
+        )
+        accreq_id = accreq_repo.save(accreq)
+
+        with self.assertRaises(CreateUserError) as raised:
+            _ = create_user_from_account_request(
+                self.configuration, accreq_repo, user_repo, accreq_id
+            )
+
+        self.assertEqual(
+            raised.exception.message, "could not find account request peer"
+        )
+
+    def test_not_accepted_account_request_raises_error(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
+        accreq = test_account_request()
+        accreq_id = accreq_repo.save(accreq)
+
+        with self.assertRaises(CreateUserError) as raised:
+            _ = create_user_from_account_request(
+                self.configuration, accreq_repo, user_repo, accreq_id
+            )
+
+        self.assertEqual(
+            raised.exception.message, "account request has not been accepted"
+        )
+
+    def test_no_effective_expire_raises_error(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
+        accreq = test_account_request(expire=TEST_EXPIRE)
+        accreq_id = accreq_repo.save(accreq)
+        now = TEST_EXPIRE - timedelta(days=1)
+        accepted_peer_expire = now - timedelta(days=1)
+        accepted_peer_expire_date = accepted_peer_expire.strftime("%Y-%m-%d")
         add_accepted_peers_to_client(
             self.configuration,
             client_id=TEST_PEER_CONTACT.distinguished_name,
             peers_dict={
-                TEST_ACCREQ.distinguished_name: {"expire": TEST_EXPIRE}
+                accreq.distinguished_name: {"expire": accepted_peer_expire_date}
+            },
+        )
+
+        with self.assertRaises(CreateUserError) as raised:
+            _ = create_user_from_account_request(
+                self.configuration, accreq_repo, user_repo, accreq_id, now=now
+            )
+
+        expected_error_message = (
+            "account request expire {} vs peer expire {} prevents {} as peer"
+            " contact for {}"
+        ).format(
+            accreq.expire,
+            accepted_peer_expire_date,
+            TEST_PEER_CONTACT.distinguished_name,
+            accreq.distinguished_name,
+        )
+
+        self.assertEqual(
+            raised.exception.message,
+            expected_error_message,
+        )
+
+    def test_created_user_can_be_read_from_repository(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        user_repo = UserRepository(self.configuration)
+        accreq = test_account_request()
+        accreq_id = accreq_repo.save(accreq)
+        add_accepted_peers_to_client(
+            self.configuration,
+            client_id=TEST_PEER_CONTACT.distinguished_name,
+            peers_dict={
+                accreq.distinguished_name: {"expire": TEST_EXPIRE_DATE}
             },
         )
 
@@ -119,7 +206,9 @@ class TestCreateUserFromAccountRequest(MigTestCase):
             add_accepted_peers_to_client(
                 self.configuration,
                 client_id=TEST_PEER_CONTACT.distinguished_name,
-                peers_dict={accreq.distinguished_name: {"expire": TEST_EXPIRE}},
+                peers_dict={
+                    accreq.distinguished_name: {"expire": TEST_EXPIRE_DATE}
+                },
             )
             user = create_user_from_account_request(
                 self.configuration, accreq_repo, user_repo, accreq_id

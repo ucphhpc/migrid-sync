@@ -48,6 +48,7 @@ def test_account_request(
     full_name: str = "Full Name",
     peers_email: str = TEST_PEER_CONTACT_EMAIL,
     peers_full_name: str = TEST_PEER_CONTACT_FULL_NAME,
+    expire: datetime | None = None,
 ) -> AccountRequest:
     """Returns a test account request record, with default values."""
     return AccountRequest(
@@ -55,7 +56,7 @@ def test_account_request(
         country="DK",
         created=datetime(2020, 1, 1, 12, 0, 0),
         email=email,
-        expire=datetime(2021, 1, 1, 12, 0, 0),
+        expire=expire or datetime(2021, 1, 1, 12, 0, 0),
         full_name=full_name,
         locality="Copenhagen",
         openid_names=[],
@@ -75,6 +76,7 @@ def test_user(
     *,
     email: str = TEST_USER_EMAIL,
     full_name: str = TEST_USER_FULL_NAME,
+    expire: datetime | None = None,
 ) -> User:
     """Returns a test user record, with default values."""
     return User(
@@ -84,7 +86,7 @@ def test_user(
         country="DK",
         email=email,
         created=datetime(2020, 1, 1, 12, 0, 0),
-        expire=datetime(2021, 1, 1, 12, 0, 0),
+        expire=expire or datetime(2021, 1, 1, 12, 0, 0),
         full_name=full_name,
         locality="Copenhagen",
         openid_names=[],

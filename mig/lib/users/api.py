@@ -30,7 +30,10 @@ from mig.lib.accountreqs.permissions import check_account_requests_permit
 from mig.lib.accountreqs.validation import validate_account_request_ids
 from mig.lib.api_helpers import HandlerResponse, create_handler_response
 from mig.lib.reqinfo import RequestInfo
-from mig.lib.users.create_user import create_user_from_account_request
+from mig.lib.users.create_user import (
+    CreateUserError,
+    create_user_from_account_request,
+)
 from mig.lib.users.repository import UserRepository
 from mig.lib.users.user import User
 
@@ -67,13 +70,13 @@ def post_create(
     errors: dict[str, str] = {}
     successes: list[str] = []
     for accreq_id in accreq_ids:
-        error_or_user = create_user_from_account_request(
-            configuration, accreq_repo, user_repo, accreq_id
-        )
-        if isinstance(error_or_user, User):
+        try:
+            _user = create_user_from_account_request(
+                configuration, accreq_repo, user_repo, accreq_id
+            )
             successes.append(accreq_id)
-        else:
-            errors[accreq_id] = error_or_user
+        except CreateUserError as err:
+            errors[accreq_id] = err.message
 
     return create_handler_response(
         400 if errors else 200,

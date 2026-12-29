@@ -46,6 +46,19 @@ from .user import User, UserAccountStatus
 log = logging.getLogger(__name__)
 
 
+class CreateUserError(Exception):
+    """An error occurred during user creation."""
+
+    def __init__(self, message: str) -> None:
+        """Initialize a CreateUserError instance.
+
+        Args:
+            message: A string describing the error that occurred.
+        """
+        super().__init__(message)
+        self.message = message
+
+
 def _find_peer_contact(
     repository: UserRepository, accreq: AccountRequest
 ) -> User | None:
@@ -81,7 +94,7 @@ def _find_effective_expire(
     accreq: AccountRequest,
     accepted_peer: dict[str, Any],
     *,
-    now: datetime | None = None,
+    now: datetime,
 ) -> datetime | None:
     """Returns the effective expire for the user to be created by taking into
     account whether the expire should be capped by its configuration in the
@@ -90,9 +103,6 @@ def _find_effective_expire(
     """
     if accreq.expire is None:
         return None
-
-    if now is None:
-        now = datetime.now()
 
     accepted_peer_expire = datetime.strptime(
         accepted_peer.get("expire", "1970-01-01"), "%Y-%m-%d"
@@ -116,7 +126,7 @@ def create_user_from_account_request(
     short_id: str | None = None,
     gdp: str | None = None,
     now: datetime | None = None,
-) -> str | User:
+) -> User:
     """Create a user object from the given account request.
 
     Args:
@@ -139,14 +149,14 @@ def create_user_from_account_request(
 
     accreq = accreq_repo.read(accreq_id)
     if accreq is None:
-        return "account request not found"
+        raise CreateUserError("account request not found")
 
     if now is None:
         now = datetime.now()
 
     peer_contact = _find_peer_contact(user_repo, accreq)
     if peer_contact is None:
-        return "could not find account request peer"
+        raise CreateUserError("could not find account request peer")
 
     # find accepted peer corresponding to the account request
     accepted_peers = list_peers_accepted(
@@ -154,11 +164,11 @@ def create_user_from_account_request(
     )
     accepted_peer = accepted_peers.get(accreq.distinguished_name)
     if accepted_peer is None:
-        return "account request has not been accepted"
+        raise CreateUserError("account request has not been accepted")
 
     effective_expire = _find_effective_expire(accreq, accepted_peer, now=now)
     if effective_expire is None:
-        return (
+        raise CreateUserError(
             "account request expire {} vs peer expire {} prevents {} as peer"
             " contact for {}".format(
                 accreq.expire,
