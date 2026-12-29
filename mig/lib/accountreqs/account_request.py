@@ -88,10 +88,17 @@ class AccountRequest:
         return dn
 
     @property
+    def auth_type(self) -> str:
+        """An identifier for the authentication type, for example `"oid"` or
+        `"cert"`.
+        """
+        accreq_auth = self.auth[-1] if self.auth else "migoid"
+        return accreq_auth.lstrip("mig").lstrip("ext")
+
+    @property
     def auth_name(self) -> str:
         """A pretty auth name used in e-mails."""
-        accreq_auth = self.auth[-1] if self.auth else "migoid"
-        auth_type = accreq_auth.lstrip("mig").lstrip("ext")
+        auth_type = self.auth_type
         if auth_type == "oid":
             return "OpenID"
         elif auth_type == "cert":
