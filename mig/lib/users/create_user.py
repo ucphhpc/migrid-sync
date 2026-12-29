@@ -145,6 +145,10 @@ def create_user_from_account_request(
 
     Returns:
         the created user record.
+    Raises:
+        CreateUserError: if preconditions are not met, for example the specified
+            account request not existing or not being accepted, the peer contact
+            being invalid, or an effective expiration not being found.
     """
 
     accreq = accreq_repo.read(accreq_id)
