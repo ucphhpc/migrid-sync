@@ -44,6 +44,7 @@ class TestToDict(MigTestCase):
 
         actual = accreq.to_dict()
         expected = {
+            "cap_expire": True,
             "comment": "A comment",
             "country": "DK",
             "created": datetime(2020, 1, 1, 12, 0, 0).timestamp(),

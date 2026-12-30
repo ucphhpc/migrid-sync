@@ -180,7 +180,7 @@ class TestUserSearchFilter(UserRepositoryTestCase):
 
     def test_includes_user_with_email(self) -> None:
         user = test_user()
-        search_filter = UserSearchFilter(email="external@example.com")
+        search_filter = UserSearchFilter(email=user.email)
 
         actual = search_filter.include(user)
 
