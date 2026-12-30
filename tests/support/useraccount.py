@@ -40,6 +40,7 @@ TEST_USER_FULL_NAME = "User Full Name"
 TEST_USER_EMAIL = "user@example.com"
 TEST_PEER_CONTACT_EMAIL = "peer@unit.organization.edu"
 TEST_PEER_CONTACT_FULL_NAME = "Peer Contact Full Name"
+TEST_EXPIRE = datetime(2021, 1, 1, 12, 0, 0)
 
 
 def test_account_request(
@@ -56,7 +57,7 @@ def test_account_request(
         country="DK",
         created=datetime(2020, 1, 1, 12, 0, 0),
         email=email,
-        expire=expire or datetime(2021, 1, 1, 12, 0, 0),
+        expire=expire or TEST_EXPIRE,
         full_name=full_name,
         locality="Copenhagen",
         openid_names=[],

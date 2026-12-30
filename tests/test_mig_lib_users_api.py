@@ -25,17 +25,21 @@
 
 """Unit tests for mig.lib.users.api."""
 
+import os
 from typing import Any
 
+from mig.lib.accountreqs import AccountRequestRepository
 from mig.lib.peers.storage import (
     add_accepted_peers_to_client,
     add_pending_peers_to_client,
     list_peers_requested,
 )
 from mig.lib.users.repository import UserRepository
+from mig.shared.base import client_id_dir
 from tests.support import MigTestCase
 from tests.support.useraccount import (
     TEST_ACCOUNT_REQUEST_EMAIL,
+    TEST_EXPIRE,
     TEST_PEER_CONTACT_EMAIL,
     test_account_request,
 )
@@ -73,6 +77,12 @@ class UsersAPITestCase(MigTestCase, WsgiAssertMixin, UserAssertMixin):
             TEST_PEER_CONTACT_CLIENT_ID,
             TEST_NONADMIN_CLIENT_ID,
         )
+        peer_contact_settings_dir = os.path.join(
+            self.configuration.user_settings,
+            client_id_dir(TEST_PEER_CONTACT_CLIENT_ID),
+        )
+        self._provision_user_peers_pending_empty(peer_contact_settings_dir)
+        self._provision_user_peers_empty(peer_contact_settings_dir)
         self.fake_send_email = self.configuration.context_get(
             "notifier"
         ).send_email
@@ -173,5 +183,35 @@ class TestPostCreate(UsersAPITestCase):
             "status": 400,
             "error": "invalid account request id(s) given",
             "data": {},
+        }
+        self.assertEqual(actual, expected)
+
+    def test_create_user_returns_success(self) -> None:
+        accreq_repo = AccountRequestRepository(self.configuration)
+        accreq = test_account_request()
+        accreq_id = accreq_repo.save(accreq)
+        add_accepted_peers_to_client(
+            self.configuration,
+            client_id=TEST_PEER_CONTACT_CLIENT_ID,
+            peers_dict={
+                accreq.distinguished_name: {
+                    "expire": TEST_EXPIRE.strftime("%Y-%m-%d")
+                }
+            },
+        )
+
+        actual = self.assert_users_wsgi_post(
+            "create",
+            mig_user_dn=TEST_ADMIN_CLIENT_ID,
+            accreq_ids=[accreq_id],
+        )
+
+        expected = {
+            "status": 200,
+            "error": None,
+            "data": {
+                "successes": [accreq_id],
+                "errors": {},
+            },
         }
         self.assertEqual(actual, expected)
