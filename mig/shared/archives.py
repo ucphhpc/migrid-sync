@@ -30,13 +30,38 @@
 from __future__ import absolute_import
 
 import os
+import shutil
 import tarfile
+import tempfile
+from contextlib import closing
 import zipfile
 
 from mig.shared.base import client_id_dir, invisible_path, force_native_str
-from mig.shared.fileio import write_file, walk
+from mig.shared.fileio import walk
 from mig.shared.job import new_job
 from mig.shared.safeinput import valid_user_path_name
+
+
+def _copy_member(source, path):
+    """Copy a validated archive member without buffering it all in memory."""
+    # A failed read (including a late ZIP CRC error) must not truncate
+    # an existing file. Stage overwrites only, keeping the original file's
+    # permissions and ownership when writing its new contents.
+    if os.path.lexists(path):
+        with tempfile.TemporaryFile(dir=os.path.dirname(path)) as staged:
+            shutil.copyfileobj(source, staged, 1024 * 1024)
+            staged.seek(0)
+            with open(path, 'wb') as target:
+                shutil.copyfileobj(staged, target, 1024 * 1024)
+        return
+
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        with os.fdopen(fd, 'wb') as target:
+            shutil.copyfileobj(source, target, 1024 * 1024)
+    except Exception:
+        os.remove(path)
+        raise
 
 
 def handle_package_upload(
@@ -129,16 +154,6 @@ def handle_package_upload(
                              local_zip_entry_name)
                 continue
 
-            try:
-                # NOTE: ZipFile.read returns bytes
-                zip_data = zip_object.read(zip_entry.filename)
-            except Exception as exc:
-                logger.error("read data in %s failed: %s" %
-                             (zip_entry.filename, exc))
-                msg += 'Error reading %s :: %s! ' % (zip_entry.filename, exc)
-                status = False
-                continue
-
             # TODO: can we detect and ignore symlinks?
             # Zip format is horribly designed/documented:
             # http://www.pkware.com/documents/casestudies/APPNOTE.TXT
@@ -152,9 +167,11 @@ def handle_package_upload(
             # NOTE: we need to use undecoded filename here and keep binary data
             #       unchanged when writing.
 
-            if not write_file(zip_data, local_zip_entry_name, logger,
-                              mode='wb') and \
-                    not os.path.exists(local_zip_entry_name):
+            try:
+                with closing(zip_object.open(zip_entry)) as source:
+                    _copy_member(source, local_zip_entry_name)
+            except Exception as exc:
+                logger.error("extracting %s failed: %s" % (entry_filename, exc))
                 msg += 'Error unpacking %s to disk! ' % entry_filename
                 status = False
                 continue
@@ -191,7 +208,6 @@ def handle_package_upload(
             msg += "Received '%s' for unpacking. " % relative_src
             try:
                 tar_object = tarfile.open(real_src, 'r:gz')
-                tar_file_content = tarfile.TarFile.gzopen(real_src)
             except Exception as exc:
                 logger.error("open tar gz failed: %s" % exc)
                 msg += 'Could not open .tar.gz file: %s! ' % exc
@@ -201,7 +217,6 @@ def handle_package_upload(
             msg += "Received '%s' for unpacking. " % relative_src
             try:
                 tar_object = tarfile.open(real_src, 'r:bz2')
-                tar_file_content = tarfile.TarFile.bz2open(real_src)
             except Exception as exc:
                 logger.error("open tar bz failed: %s" % exc)
                 msg += 'Could not open .tar.bz2 file: %s! ' % exc
@@ -209,7 +224,6 @@ def handle_package_upload(
         else:
             try:
                 tar_object = tarfile.open(real_src, 'r')
-                tar_file_content = tarfile.TarFile.open(real_src)
             except Exception as exc:
                 logger.error("open tar failed: %s" % exc)
                 msg += 'Could not open .tar file: %s! ' % exc
@@ -277,9 +291,11 @@ def handle_package_upload(
             # write file!
             # NB: Need to user undecoded filename here
 
-            if not write_file(tar_file_content.extractfile(tar_entry).read(),
-                              local_tar_entry_name,
-                              logger, mode='wb'):
+            try:
+                with closing(tar_object.extractfile(tar_entry)) as source:
+                    _copy_member(source, local_tar_entry_name)
+            except Exception as exc:
+                logger.error("extracting %s failed: %s" % (entry_filename, exc))
                 msg += 'Error unpacking file %s to disk! ' % entry_filename
                 status = False
                 continue
