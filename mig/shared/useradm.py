@@ -525,22 +525,34 @@ def create_user_in_db(configuration, db_path, client_id, user, now, authorized,
     if configuration.user_openid_providers and \
             configuration.user_openid_alias:
         if not configuration.site_enable_gdp:
-            user_aliases = dict([(key, val[configuration.user_openid_alias])
-                                 for (key, val) in user_db.items()])
-            user_main_ids = dict([(key, val.get('main_id', None))
-                                  for (key, val) in user_db.items()])
-            user_short_ids = dict([(key, val.get('short_id', None))
-                                  for (key, val) in user_db.items()])
+            user_aliases = {
+                user_id: user_dict[configuration.user_openid_alias]
+                for user_id, user_dict in user_db.items()
+            }
+            user_main_ids = {
+                user_id: user_dict.get("main_id", None)
+                for user_id, user_dict in user_db.items()
+            }
+            user_short_ids = {
+                user_id: user_dict.get("short_id", None)
+                for user_id, user_dict in user_db.items()
+            }
         elif not is_gdp_user(configuration, client_id):
-            user_aliases = dict([(key, val[configuration.user_openid_alias])
-                                 for (key, val) in user_db.items() if not
-                                 is_gdp_user(configuration, key)])
-            user_main_ids = dict([(key, val.get('main_id', None))
-                                  for (key, val) in user_db.items() if not
-                                  is_gdp_user(configuration, key)])
-            user_short_ids = dict([(key, val.get('short_id', None))
-                                  for (key, val) in user_db.items() if not
-                                  is_gdp_user(configuration, key)])
+            user_aliases = {
+                user_id: user_dict[configuration.user_openid_alias]
+                for user_id, user_dict in user_db.items()
+                if not is_gdp_user(configuration, user_id)
+            }
+            user_main_ids = {
+                user_id: user_dict.get("main_id", None)
+                for user_id, user_dict in user_db.items()
+                if not is_gdp_user(configuration, user_id)
+            }
+            user_short_ids = {
+                user_id: user_dict.get("short_id", None)
+                for user_id, user_dict in user_db.items()
+                if not is_gdp_user(configuration, user_id)
+            }
         else:
             user_aliases = {}
             user_main_ids = {}
