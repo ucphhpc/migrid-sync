@@ -97,6 +97,8 @@ TEST_USER_DIR = TEST_USER_DN.replace("/", "+").replace(" ", "_")
 TEST_USER_SHORT_ID = "abc123@some.org"
 TEST_USER_EMAIL = TEST_USER_DN.split("/emailAddress=", 1)[-1]
 TEST_USER_EXPIRE = 1776031200
+OTHER_USER_NAME = OTHER_USER_DN.split("/CN=", 1)[-1].split("/", 1)[0]
+OTHER_USER_ORG = OTHER_USER_DN.split("/O=", 1)[-1].split("/", 1)[0]
 OTHER_USER_EMAIL = OTHER_USER_DN.split("/emailAddress=", 1)[-1]
 
 # NOTE: use a bogus path in output to make sure lock artifacts end up there
@@ -430,12 +432,12 @@ class TestMigSharedUseradm__create_user(
         except Exception:
             self.assertFalse(True, "should not be reached")
 
-        # NOTE: reset distinguished_name and most ID fields but keep main_id
+        # NOTE: use new distinguished_name with changed ID but keep main_id
         #       to test that main ID conflict still prevents the creation.
-        del user_dict["distinguished_name"]
+        user_dict["distinguished_name"] = OTHER_USER_DN
         del user_dict["unique_id"]
-        user_dict["full_name"] = "Changed Name"
-        user_dict["organization"] = "Changed Org"
+        user_dict["full_name"] = OTHER_USER_NAME
+        user_dict["organization"] = OTHER_USER_ORG
         user_dict["email"] = OTHER_USER_EMAIL
         with self.assertLogs(level="WARNING") as log_capture:
             with self.assertRaises(Exception):
@@ -447,6 +449,48 @@ class TestMigSharedUseradm__create_user(
                     ask_renew=False,
                 )
         expect_err = " with main_id %(main_id)r would conflict:" % user_dict
+        self.assertTrue(any(expect_err in msg for msg in log_capture.output))
+
+    def test_user_creation_with_short_id_conflict_fails(self):
+        # NOTE: we need fake openid setup here for conflict detection code path
+        self.configuration.user_openid_providers = ["dummyoidprovider.org"]
+        self.configuration.user_openid_alias = "email"
+
+        user_dict = {}
+        user_dict["full_name"] = "Test User"
+        user_dict["organization"] = "Test Org"
+        user_dict["state"] = "NA"
+        user_dict["country"] = "DK"
+        user_dict["email"] = "user@example.com"
+        user_dict["comment"] = "This is the create comment"
+        user_dict["password"] = "password"
+        user_dict["distinguished_name"] = TEST_USER_DN
+        user_dict["short_id"] = "testshortid1234"
+
+        try:
+            create_user(
+                user_dict, self.configuration, keyword_auto, default_renew=True
+            )
+        except Exception:
+            self.assertFalse(True, "should not be reached")
+
+        # NOTE: use new distinguished_name with changed ID but keep short_id
+        #       to test that short ID conflict still prevents the creation.
+        user_dict["distinguished_name"] = OTHER_USER_DN
+        del user_dict["unique_id"]
+        user_dict["full_name"] = OTHER_USER_NAME
+        user_dict["organization"] = OTHER_USER_ORG
+        user_dict["email"] = OTHER_USER_EMAIL
+        with self.assertLogs(level="WARNING") as log_capture:
+            with self.assertRaises(Exception):
+                create_user(
+                    user_dict,
+                    self.configuration,
+                    keyword_auto,
+                    default_renew=True,
+                    ask_renew=False,
+                )
+        expect_err = " with short_id %(short_id)r would conflict:" % user_dict
         self.assertTrue(any(expect_err in msg for msg in log_capture.output))
 
     def test_user_creation_with_openid_alias_conflict_fails(self):
@@ -471,8 +515,10 @@ class TestMigSharedUseradm__create_user(
         except Exception:
             self.assertFalse(True, "should not be reached")
 
-        # NOTE: reset distinguished_name and introduce an ID conflict to test
-        del user_dict["distinguished_name"]
+        # NOTE: update distinguished_name and introduce an ID conflict to test
+        user_dict["distinguished_name"] = user_dict[
+            "distinguished_name"
+        ].replace("Test Org", "Another Org")
         user_dict["organization"] = "Another Org"
         with self.assertLogs(level="WARNING") as log_capture:
             with self.assertRaises(Exception):
