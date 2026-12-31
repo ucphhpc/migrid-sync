@@ -97,6 +97,8 @@ TEST_USER_DIR = TEST_USER_DN.replace("/", "+").replace(" ", "_")
 TEST_USER_SHORT_ID = "abc123@some.org"
 TEST_USER_EMAIL = TEST_USER_DN.split("/emailAddress=", 1)[-1]
 TEST_USER_EXPIRE = 1776031200
+OTHER_USER_NAME = OTHER_USER_DN.split("/CN=", 1)[-1].split("/", 1)[0]
+OTHER_USER_ORG = OTHER_USER_DN.split("/O=", 1)[-1].split("/", 1)[0]
 OTHER_USER_EMAIL = OTHER_USER_DN.split("/emailAddress=", 1)[-1]
 
 # NOTE: use a bogus path in output to make sure lock artifacts end up there
@@ -430,12 +432,12 @@ class TestMigSharedUseradm__create_user(
         except Exception:
             self.assertFalse(True, "should not be reached")
 
-        # NOTE: reset distinguished_name and most ID fields but keep main_id
+        # NOTE: use new distinguished_name with changed ID but keep main_id
         #       to test that main ID conflict still prevents the creation.
-        del user_dict["distinguished_name"]
+        user_dict["distinguished_name"] = OTHER_USER_DN
         del user_dict["unique_id"]
-        user_dict["full_name"] = "Changed Name"
-        user_dict["organization"] = "Changed Org"
+        user_dict["full_name"] = OTHER_USER_NAME
+        user_dict["organization"] = OTHER_USER_ORG
         user_dict["email"] = OTHER_USER_EMAIL
         with self.assertLogs(level="WARNING") as log_capture:
             with self.assertRaises(Exception):
@@ -472,12 +474,12 @@ class TestMigSharedUseradm__create_user(
         except Exception:
             self.assertFalse(True, "should not be reached")
 
-        # NOTE: reset distinguished_name and most ID fields but keep short_id
+        # NOTE: use new distinguished_name with changed ID but keep short_id
         #       to test that short ID conflict still prevents the creation.
-        del user_dict["distinguished_name"]
+        user_dict["distinguished_name"] = OTHER_USER_DN
         del user_dict["unique_id"]
-        user_dict["full_name"] = "Changed Name"
-        user_dict["organization"] = "Changed Org"
+        user_dict["full_name"] = OTHER_USER_NAME
+        user_dict["organization"] = OTHER_USER_ORG
         user_dict["email"] = OTHER_USER_EMAIL
         with self.assertLogs(level="WARNING") as log_capture:
             with self.assertRaises(Exception):
@@ -513,8 +515,10 @@ class TestMigSharedUseradm__create_user(
         except Exception:
             self.assertFalse(True, "should not be reached")
 
-        # NOTE: reset distinguished_name and introduce an ID conflict to test
-        del user_dict["distinguished_name"]
+        # NOTE: update distinguished_name and introduce an ID conflict to test
+        user_dict["distinguished_name"] = user_dict[
+            "distinguished_name"
+        ].replace("Test Org", "Another Org")
         user_dict["organization"] = "Another Org"
         with self.assertLogs(level="WARNING") as log_capture:
             with self.assertRaises(Exception):
