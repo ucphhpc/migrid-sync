@@ -167,6 +167,7 @@ HANDLERS_BY_PACKAGE.update(accountreqs_api.HANDLERS_BY_PACKAGE)
 HANDLERS_BY_PACKAGE.update(peers_api.HANDLERS_BY_PACKAGE)
 
 NORMALIZE_INPUTS_BY_PACKAGE = {}
+NORMALIZE_INPUTS_BY_PACKAGE.update(accountreqs_api.NORMALIZE_INPUTS_BY_PACKAGE)
 NORMALIZE_INPUTS_BY_PACKAGE.update(peers_api.NORMALIZE_INPUTS_BY_PACKAGE)
 
 
@@ -295,7 +296,9 @@ def _main(
         )
 
     if normalize_inputs_fn is not None:
-        request_info.normalized_request_data = normalize_inputs_fn(request_info.request_data)
+        request_info.normalized_request_data = normalize_inputs_fn(
+            request_info.request_data
+        )
 
     # 3. attempt to handle the request
     handler_exit_resp = None

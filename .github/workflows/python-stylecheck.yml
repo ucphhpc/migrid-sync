@@ -59,35 +59,38 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-
 jobs:
-  stylecheckpython:
-    name: Style check python and annotate
+  annotate:
+    name: Annotate with ruff, ty, and vulture results
     runs-on: ubuntu-latest
     steps:
       - name: Check out source repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # This is necessary to get the commits
+      - name: Set up latest stable python 3.x
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
       - name: Determine changed Python files
         uses: ./.github/actions/changed-py-files
-      - if: ${{ env.CHANGED_FILES }}
-        uses: marian-code/python-lint-annotate@v4
-        with:
-          python-root-list: ${{ env.CHANGED_FILES }}
-          extra-black-options: "--line-length=80"
-          extra-isort-options: "--line-length=80 -m=HANGING_INDENT"
-          # NOTE: we disable flake8 and pylint here to avoid overlap with lint action and limit noise
-          use-flake8: false
-          extra-flake8-options: "--max-line-length=80"
-          use-pylint: false
-          # NOTE: pylint C0209 string format suggestions requires python3.6+ so disable here
-          # https://pylint.pycqa.org/en/latest/user_guide/messages/convention/consider-using-f-string.html
-          extra-pylint-options: "--max-line-length=80 --disable=C0209"
-          # NOTE: we require docstrings on all public classes and functions
-          #       for now we do not enforce all additional format and content rules.
-          use-pydocstyle: true
-          extra-pydocstyle-options: "--ignore=D2,D4"
-          use-mypy: true
-          # NOTE: don't err on common missing type definitions
-          extra-mypy-options: "--disable-error-code=var-annotated --disable-error-code=assignment --disable-error-code=attr-defined"
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff ty vulture
+          pip install -r requirements.txt -r recommended.txt
+      # Use --output-format=github to enable automatic inline annotations.
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Run Ruff
+        run: ruff check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
+      # Use --output-format=github to enable automatic inline annotations.
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Run ty
+        run: ty check --output-format=github ${{ env.CHANGED_PY_FILES }} || exit 0
+      # Use ::add-matcher:: directive to annotate vulture results
+      - if: ${{ env.CHANGED_PY_FILES }}
+        name: Run vulture
+        run: |
+          echo "::add-matcher::.github/matchers/vulture.json"
+          vulture ${{ env.CHANGED_PY_FILES }} || exit 0

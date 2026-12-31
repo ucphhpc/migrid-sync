@@ -285,14 +285,14 @@ def __validate_user_db(configuration, client_id, user_db=None):
 
     if status:
         for (key, value) in projects.items():
-            if not 'client_id' in value:
+            if 'client_id' not in value:
                 status = False
                 template = ": Missing 'client_id' entry for project: %r" \
                     % key
                 err_msg += template
                 _logger.error(log_err_msg + template)
                 break
-            if not 'state' in value:
+            if 'state' not in value:
                 status = False
                 template = ": Missing 'state' entry" + " for project: %r" \
                     % key
@@ -325,7 +325,7 @@ def __validate_user_db(configuration, client_id, user_db=None):
 
     # Validate account state
 
-    if status and not 'state' in account:
+    if status and 'state' not in account:
         status = False
         template = ": Missing 'account -> state' entry in GDP DB"
         err_msg += template
@@ -381,7 +381,7 @@ def __validate_user_db(configuration, client_id, user_db=None):
 
             # Validate account protocol last login timestamp
 
-            if status and not 'timestamp' in protocol_last_login:
+            if status and 'timestamp' not in protocol_last_login:
                 status = False
                 template = ": Missing 'account -> %s" % protocol \
                     + " -> last_login -> timestamp' entry in GDP DB"
@@ -390,7 +390,7 @@ def __validate_user_db(configuration, client_id, user_db=None):
 
             # Validate account last login ip
 
-            if status and not 'ip' in protocol_last_login:
+            if status and 'ip' not in protocol_last_login:
                 status = False
                 template = ": missing 'account -> %s ->" % protocol \
                     + " last_login -> ip' entry in GDP DB"
@@ -1320,7 +1320,7 @@ def get_projects(configuration, client_id, state, owner_only=False):
 
     # Check state
 
-    if not state in valid_project_states:
+    if state not in valid_project_states:
         status = False
         _logger.error(log_err_msg
                       + ": State NOT in valid_states: %s"
@@ -2209,7 +2209,7 @@ def edit_gdp_user(
         print(msg)
 
     # Return early if 'new' main user exists
-    # NOTE: We don't want to force in this case 
+    # NOTE: We don't want to force in this case
     #       as both edit and rollback will fail
 
     new_user = copy.deepcopy(changes)
@@ -2353,6 +2353,16 @@ def edit_gdp_user(
             _logger.info(log_prefix + template)
             continue
 
+        # Removed project participation require no further action
+        # NOTE: We leave the project metadata for traceability and keep it as is
+        if project_dict.get("state", None) == "removed":
+            template = "skipping project user edit for removed project: %r" \
+                     % project_name
+            if verbose:
+                print(template)
+            _logger.info(log_prefix + template)
+            continue
+
         new_changes = copy.deepcopy(changes)
 
         # Update changes dict with project name
@@ -2368,7 +2378,7 @@ def edit_gdp_user(
             if user_alias in new_changes:
                 project_user_alias = "%s@%s" \
                     % (new_changes[user_alias], project_name)
-                if not project_user_alias in aliases:
+                if project_user_alias not in aliases:
                     aliases.append(project_user_alias)
         new_changes['openid_names'] = aliases
 
@@ -2438,7 +2448,7 @@ def edit_gdp_user(
                            configuration.user_sftp_alias]:
             if user_alias in new_changes:
                 new_user_alias = new_changes[user_alias]
-                if not new_user_alias in aliases:
+                if new_user_alias not in aliases:
                     aliases.append(new_user_alias)
         new_changes['openid_names'] = aliases
 
@@ -3220,7 +3230,7 @@ def create_project_user(
                            configuration.user_sftp_alias]:
             alias = get_short_id(
                 configuration, project_client_id, user_alias)
-            if not alias in aliases:
+            if alias not in aliases:
                 aliases.append(alias)
 
         # Create new MiG user for project
@@ -4297,7 +4307,7 @@ def project_remove(
             template = ": Could not retrieve owners list"
             err_msg += template
             _logger.error(log_err_msg + template)
-        elif not client_id in vgrid_owners_list:
+        elif client_id not in vgrid_owners_list:
             # Check is client_id is owner
             status = False
             template = ": not project owner"

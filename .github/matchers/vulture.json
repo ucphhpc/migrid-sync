@@ -1,0 +1,15 @@
+{
+  "problemMatcher": [
+    {
+      "pattern": [
+        {
+          "regexp": "^([^:]+):(\\d+): ([^(]+ \\(\\d+% confidence\\))$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        }
+      ],
+      "owner": "vulture"
+    }
+  ]
+}

@@ -36,6 +36,7 @@ import sys
 import unittest
 from configparser import ConfigParser
 from html.parser import HTMLParser
+from typing import Any
 
 import mig.shared.returnvalues as returnvalues
 
@@ -193,11 +194,24 @@ class FakeBackend:
         return _import_module
 
 
-class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
-    """WSGI glue test cases"""
+class MigWsgibinTestCase(MigTestCase):
+    """Common logic for test cases."""
 
     def _provide_configuration(self):
         return "testconfig"
+
+    def get_application_kwargs(
+        self, fake_backend: FakeBackend
+    ) -> dict[str, Any]:
+        return {
+            "configuration": self.configuration,
+            "_import_module": fake_backend.to_import_module(),
+            "_set_os_environ": False,
+        }
+
+
+class MigWsgibin(MigWsgibinTestCase, SnapshotAssertMixin, WsgiAssertMixin):
+    """WSGI glue test cases"""
 
     def before_each(self):
         self.fake_backend = FakeBackend()
@@ -207,11 +221,7 @@ class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
             self.fake_wsgi.environ,
             self.fake_wsgi.start_response,
         )
-        self.application_kwargs = dict(
-            configuration=self.configuration,
-            _import_module=self.fake_backend.to_import_module(),
-            _set_os_environ=False,
-        )
+        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     def assertHtmlTitle(self, value, title_text=None, trim_newlines=False):
         assert title_text is not None
@@ -250,17 +260,67 @@ class MigWsgibin(MigTestCase, SnapshotAssertMixin, WsgiAssertMixin):
         output, _ = self.assertWsgiResponse(wsgi_result, self.fake_wsgi, 200)
         self.assertSnapshot(output, extension="html")
 
+    def test_correct_content_length_with_utf8_in_output(self) -> None:
+        ascii_text = "TEST"
+        ascii_backend = FakeBackend()
+        ascii_output_objects = [{"object_type": "title", "text": ascii_text}]
+        ascii_backend.set_response(ascii_output_objects, returnvalues.OK)
+        ascii_wsgi = prepare_wsgi(self.configuration, "http://localhost/")
+        ascii_wsgi_result = migwsgi.application(
+            ascii_wsgi.environ,
+            ascii_wsgi.start_response,
+            **self.get_application_kwargs(ascii_backend)
+        )
+        _, ascii_headers = self.assertWsgiResponse(
+            ascii_wsgi_result, ascii_wsgi, 200
+        )
+
+        utf8_text = "ÆØÅÙ"  # 4 16 byte characters when UTF-8 encoded
+        utf8_backend = FakeBackend()
+        utf8_output_objects = [{"object_type": "title", "text": utf8_text}]
+        utf8_backend.set_response(utf8_output_objects, returnvalues.OK)
+        utf8_wsgi = prepare_wsgi(self.configuration, "http://localhost/")
+        utf8_wsgi_result = migwsgi.application(
+            utf8_wsgi.environ,
+            utf8_wsgi.start_response,
+            **self.get_application_kwargs(utf8_backend)
+        )
+        _, utf8_headers = self.assertWsgiResponse(
+            utf8_wsgi_result, utf8_wsgi, 200
+        )
+
+        # Given that the characters in utf8_text each are 2 bytes when encoded
+        # as UTF-8, the difference in Content-Length for each request should be
+        # be 4 bytes (utf8_text having size 8, and ascii_text having size 4).
+        #
+        # We first assert that the texts for each request have the expected
+        # difference in bytes size.
+        expected_text_difference = 4
+        actual_text_difference = len(utf8_text.encode()) - len(
+            ascii_text.encode()
+        )
+        self.assertEqual(actual_text_difference, expected_text_difference)
+
+        # And then we assert that the Content-Length for the utf-8 request has
+        # the expected difference in size to the ascii request.
+        actual_ascii_content_length = int(ascii_headers["Content-Length"])
+        expected_utf8_content_length = (
+            actual_ascii_content_length + expected_text_difference
+        )
+        actual_utf8_content_length = int(utf8_headers["Content-Length"])
+        self.assertEqual(
+            actual_utf8_content_length,
+            expected_utf8_content_length,
+        )
+
 
 TEST_TEMPLATE_CACHE_DIR = os.path.join(TEST_OUTPUT_DIR, "__template_cache__")
 
 
 class MigWsgibin_output_objects(
-    MigTestCase, WsgiAssertMixin, SnapshotAssertMixin
+    MigWsgibinTestCase, WsgiAssertMixin, SnapshotAssertMixin
 ):
     """Unit tests for output_object related part of wsgi functions."""
-
-    def _provide_configuration(self):
-        return "testconfig"
 
     def after_each(self):
         shutil.rmtree(TEST_TEMPLATE_CACHE_DIR, ignore_errors=True)
@@ -273,11 +333,7 @@ class MigWsgibin_output_objects(
             self.fake_wsgi.environ,
             self.fake_wsgi.start_response,
         )
-        self.application_kwargs = dict(
-            configuration=self.configuration,
-            _import_module=self.fake_backend.to_import_module(),
-            _set_os_environ=False,
-        )
+        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     def _arrange_use_of_testplugin(self):
         templates_division = self.configuration.division("TEMPLATES")
@@ -382,14 +438,11 @@ class MigWsgibin_output_objects(
 
 
 class MigWsgibin_input_object(
-    MigTestCase, WsgiAssertMixin, SnapshotAssertMixin
+    MigWsgibinTestCase, WsgiAssertMixin, SnapshotAssertMixin
 ):
     """Unit tests for input_object related part of wsgi functions."""
 
     DUMMY_BYTES = "dummyæøå-ßßß-value".encode("utf-8")
-
-    def _provide_configuration(self):
-        return "testconfig"
 
     def before_each(self):
         self.fake_backend = FakeBackend()
@@ -413,11 +466,7 @@ class MigWsgibin_input_object(
             self.fake_wsgi.environ,
             self.fake_wsgi.start_response,
         )
-        self.application_kwargs = dict(
-            configuration=self.configuration,
-            _import_module=self.fake_backend.to_import_module(),
-            _set_os_environ=False,
-        )
+        self.application_kwargs = self.get_application_kwargs(self.fake_backend)
 
     # NOTE: enabled with underlying wsgi use of Fieldstorage fixed
     def test_put_text_plain_with_binary_input_succeeds(self):

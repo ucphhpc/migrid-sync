@@ -335,7 +335,7 @@ class Connection:
         self.irclibobj = irclibobj
 
     def _get_socket():
-        raise IRCError, "Not overridden"
+        raise IRCError("Not overridden")
 
     ##############################
     ### Convenience wrappers.
@@ -406,8 +406,8 @@ class ServerConnection(Connection):
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             self.socket.connect((self.server, self.port))
-        except socket.error, x:
-            raise ServerConnectionError, "Couldn't connect to socket: %s" % x
+        except socket.error as x:
+            raise ServerConnectionError("Couldn't connect to socket: %s" % x)
         self.connected = 1
         if self.irclibobj.fn_to_add_socket:
             self.irclibobj.fn_to_add_socket(self.socket)
@@ -462,7 +462,7 @@ class ServerConnection(Connection):
 
         try:
             new_data = self.socket.recv(2**14)
-        except socket.error, x:
+        except socket.error as x:
             # The server hung up.
             self.disconnect("Connection reset by peer")
             return
@@ -479,7 +479,7 @@ class ServerConnection(Connection):
 
         for line in lines:
             if DEBUG:
-                print "FROM SERVER:", line
+                print("FROM SERVER:", line)
 
             prefix = None
             command = None
@@ -530,13 +530,13 @@ class ServerConnection(Connection):
 
                         m = list(m)
                         if DEBUG:
-                            print "command: %s, source: %s, target: %s, arguments: %s" % (
-                                command, prefix, target, m)
+                            print("command: %s, source: %s, target: %s, arguments: %s" % (
+                                command, prefix, target, m))
                         self._handle_event(Event(command, prefix, target, m))
                     else:
                         if DEBUG:
-                            print "command: %s, source: %s, target: %s, arguments: %s" % (
-                                command, prefix, target, [m])
+                            print("command: %s, source: %s, target: %s, arguments: %s" % (
+                                command, prefix, target, [m]))
                         self._handle_event(Event(command, prefix, target, [m]))
             else:
                 target = None
@@ -558,8 +558,8 @@ class ServerConnection(Connection):
                     command = numeric_events[command]
 
                 if DEBUG:
-                    print "command: %s, source: %s, target: %s, arguments: %s" % (
-                        command, prefix, target, arguments)
+                    print("command: %s, source: %s, target: %s, arguments: %s" % (
+                        command, prefix, target, arguments))
                 self._handle_event(Event(command, prefix, target, arguments))
 
     def _handle_event(self, event):
@@ -613,7 +613,7 @@ class ServerConnection(Connection):
         self.connected = 0
         try:
             self.socket.close()
-        except socket.error, x:
+        except socket.error as x:
             pass
         self.socket = None
         self._handle_event(Event("disconnect", self.server, "", [message]))
@@ -741,7 +741,7 @@ class ServerConnection(Connection):
         try:
             self.socket.send(string + "\r\n")
             if DEBUG:
-                print "TO SERVER:", string
+                print("TO SERVER:", string)
         except socket.error, x:
             # Aouch!
             self.disconnect("Connection reset by peer.")
@@ -807,7 +807,7 @@ class ServerConnection(Connection):
 class DCCConnection(Connection):
     """Unimplemented."""
     def __init__(self):
-        raise IRCError, "Unimplemented."
+        raise IRCError("Unimplemented.")
 
 
 class SimpleIRCClient:

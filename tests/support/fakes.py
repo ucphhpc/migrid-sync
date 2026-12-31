@@ -140,22 +140,22 @@ class FakeSendEmail:
         """Silence warnings about unexpected send email calls"""
         self._forgive = True
 
-    def _called_times(self, count):
+    def called_times(self, count):
         """Shared helper to inspect number of send email calls"""
-        return len(self.calls) == count
+        was_called_times = len(self.calls) == count
+        if was_called_times:
+            self._forgive = True
+        return was_called_times
 
     @property
     def called_once(self):
         """Check if exactly one send email call was made"""
-        was_called_once = self._called_times(1)
-        if was_called_once:
-            self._forgive = True
-        return was_called_once
+        return self.called_times(1)
 
     @property
     def called_twice(self):
         """Check if exactly two send email calls were made"""
-        return self._called_times(2)
+        return self.called_times(2)
 
     def email_was_sent_to(self, email_address):
         """Check if an email was sent to email_address"""
